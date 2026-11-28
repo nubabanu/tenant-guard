@@ -106,7 +106,7 @@ Each token is sent to `GET /v1/models` (needs a valid token and the `models:read
 | Open endpoint, one query | 1.637 ms | 2.046 ms | 3000 |
 | Guarded endpoint, same query (token + permission + tenant) | 2.400 ms | 3.417 ms | 3000 |
 
-Added by tenant setup: 0.259 ms at p50, 0.278 ms at p95. Added by the whole guard on a request: 0.764 ms at p50, 1.371 ms at p95.
+Tenant setup adds 0.259 ms at p50 and 0.278 ms at p95; the whole guard (token, permission, tenant) adds 0.764 ms at p50 and 1.371 ms at p95. These are differences between the percentiles of two series timed in strict alternation (A B, B A, ...), so noise hits both alike.
 
 Cold-cache JWKS source: Keycloak JWKS endpoint. In-process ASGI calls, RS256, 2048-bit key, Python 3.12.16, 16 CPUs, PostgreSQL 16.2. Source: [`results/overhead.json`](results/overhead.json), Windows-11-10.0.26200-SP0.
 

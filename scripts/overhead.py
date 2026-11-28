@@ -67,6 +67,24 @@ async def timed(fn: Callable[[], Awaitable[Any]], n: int, warmup: int) -> list[i
     return samples
 
 
+async def timed_pair(
+    a: Callable[[], Awaitable[Any]], b: Callable[[], Awaitable[Any]], n: int, warmup: int
+) -> tuple[list[int], list[int]]:
+    """Time two calls in strict alternation (A B, B A, ...), so noise and drift hit both alike."""
+    for _ in range(warmup):
+        await a()
+        await b()
+    samples_a: list[int] = []
+    samples_b: list[int] = []
+    for i in range(n):
+        order = ((a, samples_a), (b, samples_b)) if i % 2 == 0 else ((b, samples_b), (a, samples_a))
+        for fn, out in order:
+            start = time.perf_counter_ns()
+            await fn()
+            out.append(time.perf_counter_ns() - start)
+    return samples_a, samples_b
+
+
 def serve_jwks(issuer: LocalIssuer) -> tuple[str, uvicorn.Server]:
     app = FastAPI()
 
@@ -159,10 +177,7 @@ async def measure_database(owner_url: str, n: int) -> tuple[dict[str, Any], dict
             await s.execute(text("SELECT 1"))
             await s.commit()
 
-    plain, tenant = [], []
-    for _ in range(3):  # interleave so drift hits both sides equally
-        plain += await timed(without_tenant, n // 3, warmup=50)
-        tenant += await timed(with_tenant, n // 3, warmup=50)
+    plain, tenant = await timed_pair(without_tenant, with_tenant, n, warmup=100)
     p, t = stats(plain), stats(tenant)
     tenant_setup = {
         "transaction_without_tenant": p,
@@ -195,10 +210,9 @@ async def measure_database(owner_url: str, n: int) -> tuple[dict[str, Any], dict
         response = await client.get(path)
         assert response.status_code == 200, response.text
 
-    open_s, guarded_s = [], []
-    for _ in range(3):
-        open_s += await timed(lambda: call("/bench/open"), n // 3, warmup=50)
-        guarded_s += await timed(lambda: call("/bench/guarded"), n // 3, warmup=50)
+    open_s, guarded_s = await timed_pair(
+        lambda: call("/bench/open"), lambda: call("/bench/guarded"), n, warmup=100
+    )
     await stack.aclose()
     await engine.dispose()
     o, g = stats(open_s), stats(guarded_s)

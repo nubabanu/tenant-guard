@@ -119,9 +119,10 @@ def overhead_section(d: dict[str, Any]) -> list[str]:
             row("Open endpoint, one query", r["open_endpoint"]),
             row("Guarded endpoint, same query (token + permission + tenant)", r["guarded_endpoint"]),
             "",
-            f"Added by tenant setup: {t['added_p50_ms']:.3f} ms at p50, {t['added_p95_ms']:.3f} ms at p95. "
-            f"Added by the whole guard on a request: {r['added_p50_ms']:.3f} ms at p50, "
-            f"{r['added_p95_ms']:.3f} ms at p95.",
+            f"Tenant setup adds {t['added_p50_ms']:.3f} ms at p50 and {t['added_p95_ms']:.3f} ms at p95; "
+            f"the whole guard (token, permission, tenant) adds {r['added_p50_ms']:.3f} ms at p50 and "
+            f"{r['added_p95_ms']:.3f} ms at p95. These are differences between the percentiles of two "
+            "series timed in strict alternation (A B, B A, ...), so noise hits both alike.",
         ]
     lines += [
         "",
