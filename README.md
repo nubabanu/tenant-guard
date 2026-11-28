@@ -39,13 +39,13 @@ section and the files disagree. The JSON files are written by the scripts in `sc
 | app filter only | 18 / 72 | 90 / 180 | 45 / 45 |
 | neither (harness check) | 72 / 72 | 126 / 180 | 45 / 45 |
 
-With the app filter alone, 108 of 108 successes came through the buggy endpoints; with RLS on, 0 got through. PostgreSQL 16.2, application role `tg_app` (superuser: false, bypassrls: false). Source: [`results/isolation_matrix.json`](results/isolation_matrix.json), Windows-11-10.0.26200-SP0.
+With the app filter alone, 108 of 108 successes came through the buggy endpoints; with RLS on, 0 got through. PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1), application role `tg_app` (superuser: false, bypassrls: false). Source: [`results/isolation_matrix.json`](results/isolation_matrix.json), [CI run](https://github.com/zuhalsicim/tenant-guard/actions/runs/46091987569).
 
 ### 2. Token rejection
 
 Each token is sent to `GET /v1/models` (needs a valid token and the `models:read` permission).
 
-**Real Keycloak tokens, real key rotation** (Keycloak 26.8.1 at http://127.0.0.1:8180): 13 of 13 bad tokens rejected, 0 accepted; 5 of 5 good tokens accepted. Source: [`results/token_rejection_keycloak.json`](results/token_rejection_keycloak.json), Windows-11-10.0.26200-SP0.
+**Real Keycloak tokens, real key rotation** (Keycloak 26.8.1 at http://localhost:8080): 13 of 13 bad tokens rejected, 0 accepted; 5 of 5 good tokens accepted. Source: [`results/token_rejection_keycloak.json`](results/token_rejection_keycloak.json), [CI run](https://github.com/zuhalsicim/tenant-guard/actions/runs/46091987569).
 
 | Case | Expected | HTTP | Reason |
 |---|---|---|---|
@@ -68,7 +68,7 @@ Each token is sent to `GET /v1/models` (needs a valid token and the `models:read
 | rotation: old key passive, still published (control) | accept | 200 |  |
 | rotation: old key deleted, cache expired | reject | 401 | unknown_key |
 
-**Forged and edge-case tokens from an in-process issuer** (in-process LocalIssuer (RS256, 2048-bit keys)): 19 of 19 bad tokens rejected, 0 accepted; 3 of 3 good tokens accepted. Source: [`results/token_rejection_local.json`](results/token_rejection_local.json), Windows-11-10.0.26200-SP0.
+**Forged and edge-case tokens from an in-process issuer** (in-process LocalIssuer (RS256, 2048-bit keys)): 19 of 19 bad tokens rejected, 0 accepted; 3 of 3 good tokens accepted. Source: [`results/token_rejection_local.json`](results/token_rejection_local.json), [CI run](https://github.com/zuhalsicim/tenant-guard/actions/runs/46091987569).
 
 | Case | Expected | HTTP | Reason |
 |---|---|---|---|
@@ -99,16 +99,16 @@ Each token is sent to `GET /v1/models` (needs a valid token and the `models:read
 
 | Measurement | p50 | p95 | n |
 |---|---|---|---|
-| Token validation, warm JWKS cache | 0.203 ms | 0.230 ms | 3000 |
-| Token validation, cold cache (JWKS fetched each time) | 4.624 ms | 5.874 ms | 300 |
-| DB transaction without tenant | 0.647 ms | 0.885 ms | 3000 |
-| DB transaction with tenant (`set_config` added) | 0.907 ms | 1.163 ms | 3000 |
-| Open endpoint, one query | 1.637 ms | 2.046 ms | 3000 |
-| Guarded endpoint, same query (token + permission + tenant) | 2.400 ms | 3.417 ms | 3000 |
+| Token validation, warm JWKS cache | 0.121 ms | 0.228 ms | 3000 |
+| Token validation, cold cache (JWKS fetched each time) | 3.211 ms | 6.413 ms | 300 |
+| DB transaction without tenant | 0.723 ms | 0.851 ms | 3000 |
+| DB transaction with tenant (`set_config` added) | 0.969 ms | 1.156 ms | 3000 |
+| Open endpoint, one query | 1.117 ms | 1.325 ms | 3000 |
+| Guarded endpoint, same query (token + permission + tenant) | 1.724 ms | 2.094 ms | 3000 |
 
-Tenant setup adds 0.259 ms at p50 and 0.278 ms at p95; the whole guard (token, permission, tenant) adds 0.764 ms at p50 and 1.371 ms at p95. These are differences between the percentiles of two series timed in strict alternation (A B, B A, ...), so noise hits both alike.
+Tenant setup adds 0.246 ms at p50 and 0.305 ms at p95; the whole guard (token, permission, tenant) adds 0.607 ms at p50 and 0.769 ms at p95. These are differences between the percentiles of two series timed in strict alternation (A B, B A, ...), so noise hits both alike.
 
-Cold-cache JWKS source: Keycloak JWKS endpoint. In-process ASGI calls, RS256, 2048-bit key, Python 3.12.16, 16 CPUs, PostgreSQL 16.2. Source: [`results/overhead.json`](results/overhead.json), Windows-11-10.0.26200-SP0.
+Cold-cache JWKS source: Keycloak JWKS endpoint. In-process ASGI calls, RS256, 2048-bit key, Python 3.12.16, 2 CPUs, PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1). Source: [`results/overhead.json`](results/overhead.json), [CI run](https://github.com/zuhalsicim/tenant-guard/actions/runs/46091987569).
 
 <!-- results:end -->
 

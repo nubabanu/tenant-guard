@@ -1,68 +1,68 @@
 {
   "what": "added latency of token validation and tenant setup",
   "generated_by": "scripts/overhead.py",
-  "generated_at": "2026-11-28T01:01:12+00:00",
+  "generated_at": "2026-11-28T01:15:35+00:00",
   "environment": {
     "python": "3.12.16",
-    "platform": "Windows-11-10.0.26200-SP0",
-    "processor": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
-    "cpu_count": 16,
-    "postgres": "16.2",
-    "ci_run": null
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+    "processor": "x86_64",
+    "cpu_count": 2,
+    "postgres": "17.12 (Debian 17.12-1.pgdg13+1)",
+    "ci_run": "https://github.com/zuhalsicim/tenant-guard/actions/runs/46091987569"
   },
   "token_validation": {
     "warm_cache": {
       "n": 3000,
-      "p50_ms": 0.2026,
-      "p95_ms": 0.23,
-      "p99_ms": 0.3335,
-      "mean_ms": 0.2068
+      "p50_ms": 0.1215,
+      "p95_ms": 0.2276,
+      "p99_ms": 0.2682,
+      "mean_ms": 0.1395
     },
     "cold_cache": {
       "n": 300,
-      "p50_ms": 4.6244,
-      "p95_ms": 5.8742,
-      "p99_ms": 6.3639,
-      "mean_ms": 4.7715,
-      "jwks_source": "Keycloak JWKS endpoint http://127.0.0.1:8180/realms/tenant-guard/protocol/openid-connect/certs"
+      "p50_ms": 3.2113,
+      "p95_ms": 6.4129,
+      "p99_ms": 8.725,
+      "mean_ms": 3.9543,
+      "jwks_source": "Keycloak JWKS endpoint http://localhost:8080/realms/tenant-guard/protocol/openid-connect/certs"
     },
     "algorithm": "RS256, 2048-bit key"
   },
   "tenant_setup": {
     "transaction_without_tenant": {
       "n": 3000,
-      "p50_ms": 0.6475,
-      "p95_ms": 0.8846,
-      "p99_ms": 1.0134,
-      "mean_ms": 0.6731
+      "p50_ms": 0.7226,
+      "p95_ms": 0.8513,
+      "p99_ms": 1.1966,
+      "mean_ms": 0.7471
     },
     "transaction_with_tenant": {
       "n": 3000,
-      "p50_ms": 0.9066,
-      "p95_ms": 1.1627,
-      "p99_ms": 1.3034,
-      "mean_ms": 0.9133
+      "p50_ms": 0.969,
+      "p95_ms": 1.1564,
+      "p99_ms": 1.6344,
+      "mean_ms": 1.001
     },
-    "added_p50_ms": 0.2591,
-    "added_p95_ms": 0.2781
+    "added_p50_ms": 0.2464,
+    "added_p95_ms": 0.3051
   },
   "request_path": {
     "open_endpoint": {
       "n": 3000,
-      "p50_ms": 1.6368,
-      "p95_ms": 2.0459,
-      "p99_ms": 2.303,
-      "mean_ms": 1.6902
+      "p50_ms": 1.1172,
+      "p95_ms": 1.3252,
+      "p99_ms": 1.9435,
+      "mean_ms": 1.1567
     },
     "guarded_endpoint": {
       "n": 3000,
-      "p50_ms": 2.4004,
-      "p95_ms": 3.417,
-      "p99_ms": 4.1034,
-      "mean_ms": 2.525
+      "p50_ms": 1.7237,
+      "p95_ms": 2.0942,
+      "p99_ms": 3.1674,
+      "mean_ms": 1.7928
     },
-    "added_p50_ms": 0.7636,
-    "added_p95_ms": 1.3711,
+    "added_p50_ms": 0.6065,
+    "added_p95_ms": 0.769,
     "note": "both endpoints run SELECT 1 on PostgreSQL; the guarded one also validates a token (warm JWKS cache), checks a permission and binds the tenant (app filter + SET LOCAL)"
   }
 }

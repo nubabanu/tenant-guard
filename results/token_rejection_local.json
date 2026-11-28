@@ -1,11 +1,11 @@
 {
   "what": "gateway answer to each token: 200 accepted, 401/403 rejected",
   "generated_by": "scripts/token_rejection.py local",
-  "generated_at": "2026-11-28T01:00:36+00:00",
+  "generated_at": "2026-11-28T01:15:05+00:00",
   "environment": {
     "python": "3.12.16",
-    "platform": "Windows-11-10.0.26200-SP0",
-    "ci_run": null
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+    "ci_run": "https://github.com/zuhalsicim/tenant-guard/actions/runs/46091987569"
   },
   "summary": {
     "should_reject": 19,

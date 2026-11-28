@@ -1,12 +1,12 @@
 {
   "what": "cross-tenant reads and writes that succeeded, per isolation configuration",
   "generated_by": "scripts/isolation_matrix.py",
-  "generated_at": "2026-11-28T01:00:34+00:00",
+  "generated_at": "2026-11-28T01:15:04+00:00",
   "environment": {
-    "postgres": "16.2",
+    "postgres": "17.12 (Debian 17.12-1.pgdg13+1)",
     "python": "3.12.16",
-    "platform": "Windows-11-10.0.26200-SP0",
-    "ci_run": null,
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+    "ci_run": "https://github.com/zuhalsicim/tenant-guard/actions/runs/46091987569",
     "owner_is_superuser": true,
     "app_role": {
       "name": "tg_app",
