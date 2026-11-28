@@ -135,8 +135,18 @@ client ──Bearer token──▶ gateway
 from typing import Annotated
 from fastapi import Depends, FastAPI
 from sqlalchemy import select
-from tenant_guard import (JWKSCache, Principal, RolePermissions, TenantDB, TenantGuard, TokenPolicy,
-                          TokenValidator, install, require, tenant_sessionmaker)
+from tenant_guard import (
+    JWKSCache,
+    Principal,
+    RolePermissions,
+    TenantDB,
+    TenantGuard,
+    TokenPolicy,
+    TokenValidator,
+    install,
+    require,
+    tenant_sessionmaker,
+)
 
 issuer = "https://keycloak.example.com/realms/acme-cloud"
 validator = TokenValidator(
@@ -144,12 +154,17 @@ validator = TokenValidator(
     JWKSCache(issuer + "/protocol/openid-connect/certs"),
 )
 app = FastAPI()
-install(app, TenantGuard(validator, RolePermissions({"viewer": ["projects:read"]}),
-                         sessionmaker=tenant_sessionmaker(engine)))
+install(
+    app,
+    TenantGuard(
+        validator, RolePermissions({"viewer": ["projects:read"]}), sessionmaker=tenant_sessionmaker(engine)
+    ),
+)
+
 
 @app.get("/projects")
 async def projects(_: Annotated[Principal, Depends(require("projects:read"))], db: TenantDB):
-    return (await db.scalars(select(Project))).all()   # only the caller's tenant, twice over
+    return (await db.scalars(select(Project))).all()  # only the caller's tenant, twice over
 ```
 
 Models opt in with the `TenantScoped` mixin; `enable_rls_ddl("projects")` returns the `ENABLE` / `FORCE ROW
