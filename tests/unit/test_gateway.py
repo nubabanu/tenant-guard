@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from collections.abc import AsyncIterator
 from pathlib import Path
 
+import httpx
 import pytest
 from fakeredis import FakeAsyncRedis
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
@@ -201,6 +203,70 @@ async def test_tracing_tags_spans_with_tenant(tmp_path: Path) -> None:
         assert any(
             n.startswith(("INSERT", "BEGIN", "COMMIT", "SELECT", "connect")) or "sqlite" in n for n in names
         ), names
+    finally:
+        await stack.aclose()
+        await engine.dispose()
+
+
+async def test_client_hanging_up_mid_stream_is_still_metered(tmp_path: Path) -> None:
+    """The upstream streams slowly and never sends usage; the client leaves after the first chunk."""
+    engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'hangup.db'}")
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+
+    async def slow_events() -> AsyncIterator[bytes]:
+        for i, word in enumerate(["Echo:", "one", "two", "three", "four", "five"]):
+            chunk = {"choices": [{"index": 0, "delta": {"content": word if i == 0 else " " + word}}]}
+            yield f"data: {json.dumps(chunk)}\n\n".encode()
+            await asyncio.sleep(0.05)
+        yield b"data: [DONE]\n\n"
+
+    def upstream(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, headers={"content-type": "text/event-stream"}, content=slow_events())
+
+    stack = build_local_stack(engine, upstream_transport=httpx.MockTransport(upstream))
+    body = json.dumps({**CHAT, "stream": True}).encode()
+    first_chunk = asyncio.Event()
+    request_sent = False
+
+    async def receive() -> dict[str, object]:
+        nonlocal request_sent
+        if not request_sent:
+            request_sent = True
+            return {"type": "http.request", "body": body, "more_body": False}
+        await first_chunk.wait()
+        return {"type": "http.disconnect"}
+
+    async def send(message: dict[str, object]) -> None:
+        if message["type"] == "http.response.body" and message.get("body"):
+            first_chunk.set()
+
+    token = stack.token("acme", "member")
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0", "spec_version": "2.3"},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": "/v1/chat/completions",
+        "raw_path": b"/v1/chat/completions",
+        "query_string": b"",
+        "root_path": "",
+        "client": ("127.0.0.1", 1),
+        "server": ("gateway.test", 80),
+        "headers": [
+            (b"host", b"gateway.test"),
+            (b"content-type", b"application/json"),
+            (b"authorization", f"Bearer {token}".encode()),
+        ],
+    }
+    try:
+        await asyncio.wait_for(stack.app(scope, receive, send), timeout=5)  # type: ignore[arg-type]
+        records = (await stack.client(token).get("/v1/usage")).json()["data"]
+        assert len(records) == 1
+        assert records[0]["streamed"] is True
+        assert records[0]["estimated"] is True  # no usage chunk arrived; counted at the gateway
+        assert 1 <= records[0]["completion_tokens"] < 6  # only what was relayed before the hang-up
     finally:
         await stack.aclose()
         await engine.dispose()

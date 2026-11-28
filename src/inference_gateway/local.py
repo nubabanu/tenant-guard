@@ -73,6 +73,7 @@ def build_local_stack(
     issuer: LocalIssuer | None = None,
     jwks_ttl: float = 300.0,
     jwks_min_refresh: float = 10.0,
+    upstream_transport: httpx.AsyncBaseTransport | None = None,
 ) -> LocalStack:
     issuer = issuer or LocalIssuer()
     secret = issuer.register_client("gateway-service", roles=[UPSTREAM_ROLE], audience=[UPSTREAM_AUDIENCE])
@@ -101,7 +102,7 @@ def build_local_stack(
     app = create_app(
         settings,
         idp_transport=issuer.transport(),
-        upstream_transport=httpx.ASGITransport(app=upstream_app),
+        upstream_transport=upstream_transport or httpx.ASGITransport(app=upstream_app),
         redis=redis,
         engine=engine,
         app_filter=app_filter,
