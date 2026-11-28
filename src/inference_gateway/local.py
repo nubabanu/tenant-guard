@@ -71,6 +71,8 @@ def build_local_stack(
     models: Iterable[str] = ("fake-small", "fake-large"),
     span_exporter: Any = None,
     issuer: LocalIssuer | None = None,
+    jwks_ttl: float = 300.0,
+    jwks_min_refresh: float = 10.0,
 ) -> LocalStack:
     issuer = issuer or LocalIssuer()
     secret = issuer.register_client("gateway-service", roles=[UPSTREAM_ROLE], audience=[UPSTREAM_AUDIENCE])
@@ -93,6 +95,8 @@ def build_local_stack(
         rate_limit_capacity=rate_limit[0],
         rate_limit_per_second=rate_limit[1],
         models=list(models),
+        jwks_ttl_seconds=jwks_ttl,
+        jwks_min_refresh_seconds=jwks_min_refresh,
     )
     app = create_app(
         settings,
