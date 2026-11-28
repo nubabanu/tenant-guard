@@ -113,14 +113,17 @@ def _guard_writes(session: Session, flush_context: Any, instances: Any) -> None:
     if _bypass(session):
         return
     tenant = _tenant_of(session)
+    checks = session.info.get(APP_FILTER_KEY, True)  # off only in isolation experiments
     for obj in session.new:
         if isinstance(obj, TenantScoped):
             if tenant is None:
                 raise TenantContextError("insert of a tenant-scoped row on a session without a tenant")
             if getattr(obj, "tenant_id", None) is None:
                 obj.tenant_id = tenant
-            elif obj.tenant_id != tenant:
+            elif checks and obj.tenant_id != tenant:
                 raise CrossTenantWriteError(f"insert for tenant {obj.tenant_id!r} in a {tenant!r} session")
+    if not checks:
+        return
     for obj in (*session.dirty, *session.deleted):
         if not isinstance(obj, TenantScoped):
             continue

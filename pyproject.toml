@@ -83,7 +83,7 @@ ignore = [
 strict = true
 python_version = "3.12"
 mypy_path = "src"
-packages = ["tenant_guard", "inference_gateway"]
+files = ["src", "tests", "scripts"]
 plugins = ["pydantic.mypy"]
 warn_unreachable = true
 

@@ -46,7 +46,9 @@ class LocalStack:
     def client(self, token: str | None = None) -> httpx.AsyncClient:
         headers = {"Authorization": f"Bearer {token}"} if token else {}
         client = httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=self.app), base_url="http://gateway.test", headers=headers
+            transport=httpx.ASGITransport(app=self.app, raise_app_exceptions=False),
+            base_url="http://gateway.test",
+            headers=headers,
         )
         self._clients.append(client)
         return client
