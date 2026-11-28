@@ -285,5 +285,5 @@ if __name__ == "__main__":
         ("realm-tenant-guard.json", tenant_guard_realm()),
         ("realm-other.json", other_realm()),
     ):
-        (HERE / name).write_text(json.dumps(realm, indent=2) + "\n", encoding="utf-8")
+        (HERE / name).write_text(json.dumps(realm, indent=2) + "\n", encoding="utf-8", newline="\n")
         print("wrote", HERE / name)

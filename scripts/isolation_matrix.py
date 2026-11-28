@@ -311,7 +311,7 @@ def main() -> None:
         parser.error("--owner-url or TG_PG_OWNER_URL is required")
     result = asyncio.run(run(args.owner_url, args.tenants))
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    args.out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8", newline="\n")
     for name, cfg in result["configurations"].items():
         print(
             f"{name:32} leaks {cfg['cross_tenant_successes']:4}/{cfg['cross_tenant_attempts']}"

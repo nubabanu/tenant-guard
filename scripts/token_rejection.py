@@ -416,7 +416,7 @@ def main() -> None:
     }
     out = args.out or Path(f"results/token_rejection_{args.mode}.json")
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8", newline="\n")
     for case in result["cases"]:
         mark = "ok " if case["as_expected"] else "BAD"
         print(f"{mark} {case['expect']:6} {case['status']} {case['code'] or '':24} {case['name']}")
