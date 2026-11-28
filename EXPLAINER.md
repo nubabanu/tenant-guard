@@ -151,7 +151,7 @@ are counted from the chunks relayed so far and the row is marked `estimated`
    check); a cold cache costs one HTTP fetch of the key set; `set_config` adds one statement to the
    transaction.
 
-## Likely interview questions
+## Questions and short answers
 
 **Why not just trust a `X-Tenant-ID` header?** Anyone can set a header. The tenant must come from
 something signed by the identity provider: the token. The experiment sends spoofed headers and body
