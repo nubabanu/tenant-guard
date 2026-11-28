@@ -1,0 +1,187 @@
+{
+  "what": "gateway answer to each token: 200 accepted, 401/403 rejected",
+  "generated_by": "scripts/token_rejection.py keycloak",
+  "generated_at": "2026-11-28T01:00:50+00:00",
+  "environment": {
+    "python": "3.12.16",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "ci_run": null
+  },
+  "summary": {
+    "should_reject": 13,
+    "rejected": 13,
+    "accepted_but_should_not": 0,
+    "should_accept": 5,
+    "accepted": 5,
+    "all_as_expected": true
+  },
+  "cases": [
+    {
+      "name": "valid user token, viewer (control)",
+      "expect": "accept",
+      "status": 200,
+      "code": null,
+      "note": "",
+      "accepted": true,
+      "as_expected": true
+    },
+    {
+      "name": "valid user token, member (control)",
+      "expect": "accept",
+      "status": 200,
+      "code": null,
+      "note": "",
+      "accepted": true,
+      "as_expected": true
+    },
+    {
+      "name": "client-credentials token of a tenant service (control)",
+      "expect": "accept",
+      "status": 200,
+      "code": null,
+      "note": "",
+      "accepted": true,
+      "as_expected": true
+    },
+    {
+      "name": "wrong audience (token for another API)",
+      "expect": "reject",
+      "status": 401,
+      "code": "bad_audience",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "wrong issuer (token from another realm)",
+      "expect": "reject",
+      "status": 401,
+      "code": "unknown_key",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "unknown key id (re-signed with a key not in the JWKS)",
+      "expect": "reject",
+      "status": 401,
+      "code": "unknown_key",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "tampered signature",
+      "expect": "reject",
+      "status": 401,
+      "code": "bad_signature",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "tampered payload (tenant switched)",
+      "expect": "reject",
+      "status": 401,
+      "code": "bad_signature",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "alg=none",
+      "expect": "reject",
+      "status": 401,
+      "code": "unsupported_algorithm",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "HS256 signed with the realm's public key",
+      "expect": "reject",
+      "status": 401,
+      "code": "unsupported_algorithm",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "ID token used as access token",
+      "expect": "reject",
+      "status": 401,
+      "code": "bad_audience",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "user without tenant attribute",
+      "expect": "reject",
+      "status": 401,
+      "code": "missing_tenant",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "valid token, user without role",
+      "expect": "reject",
+      "status": 403,
+      "code": "insufficient_permission",
+      "note": "403 expected",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "no token",
+      "expect": "reject",
+      "status": 401,
+      "code": "missing_token",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "expired (2 s lifetime, checked after expiry + 5 s leeway)",
+      "expect": "reject",
+      "status": 401,
+      "code": "expired",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "rotation: token signed with the new key (control)",
+      "expect": "accept",
+      "status": 200,
+      "code": null,
+      "note": "unknown kid triggers one JWKS refresh; no restart",
+      "accepted": true,
+      "as_expected": true
+    },
+    {
+      "name": "rotation: old key passive, still published (control)",
+      "expect": "accept",
+      "status": 200,
+      "code": null,
+      "note": "",
+      "accepted": true,
+      "as_expected": true
+    },
+    {
+      "name": "rotation: old key deleted, cache expired",
+      "expect": "reject",
+      "status": 401,
+      "code": "unknown_key",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    }
+  ],
+  "issuer": "Keycloak 26.8.1 at http://127.0.0.1:8180",
+  "rotated_kids": {
+    "old": "MpOoDOtEcBHlw8wLIQM-Gp9AR5Deywq6kMY9_i7RLwM",
+    "new": "c3_3_GG-C3R9DzTAx7WIunhL49E5kHWFM-3bB3CT1Xo"
+  }
+}

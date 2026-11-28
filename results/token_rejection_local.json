@@ -1,0 +1,219 @@
+{
+  "what": "gateway answer to each token: 200 accepted, 401/403 rejected",
+  "generated_by": "scripts/token_rejection.py local",
+  "generated_at": "2026-11-28T01:00:36+00:00",
+  "environment": {
+    "python": "3.12.16",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "ci_run": null
+  },
+  "summary": {
+    "should_reject": 19,
+    "rejected": 19,
+    "accepted_but_should_not": 0,
+    "should_accept": 3,
+    "accepted": 3,
+    "all_as_expected": true
+  },
+  "cases": [
+    {
+      "name": "valid token (control)",
+      "expect": "accept",
+      "status": 200,
+      "code": null,
+      "note": "",
+      "accepted": true,
+      "as_expected": true
+    },
+    {
+      "name": "expired 5 minutes ago",
+      "expect": "reject",
+      "status": 401,
+      "code": "expired",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "not valid before +10 minutes (nbf)",
+      "expect": "reject",
+      "status": 401,
+      "code": "not_yet_valid",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "issued 10 minutes in the future (iat)",
+      "expect": "reject",
+      "status": 401,
+      "code": "not_yet_valid",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "wrong audience",
+      "expect": "reject",
+      "status": 401,
+      "code": "bad_audience",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "wrong issuer",
+      "expect": "reject",
+      "status": 401,
+      "code": "bad_issuer",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "unknown key id",
+      "expect": "reject",
+      "status": 401,
+      "code": "unknown_key",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "known key id, signed by another key",
+      "expect": "reject",
+      "status": 401,
+      "code": "bad_signature",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "tampered signature",
+      "expect": "reject",
+      "status": 401,
+      "code": "bad_signature",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "tampered payload (tenant switched)",
+      "expect": "reject",
+      "status": 401,
+      "code": "bad_signature",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "alg=none",
+      "expect": "reject",
+      "status": 401,
+      "code": "unsupported_algorithm",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "HS256 signed with the RSA public key",
+      "expect": "reject",
+      "status": 401,
+      "code": "unsupported_algorithm",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "no exp claim",
+      "expect": "reject",
+      "status": 401,
+      "code": "missing_claim",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "no tenant claim",
+      "expect": "reject",
+      "status": 401,
+      "code": "missing_tenant",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "malformed tenant claim",
+      "expect": "reject",
+      "status": 401,
+      "code": "missing_tenant",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "ID token used as access token (typ=ID)",
+      "expect": "reject",
+      "status": 401,
+      "code": "bad_token_type",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "valid token, missing role",
+      "expect": "reject",
+      "status": 403,
+      "code": "insufficient_permission",
+      "note": "403 expected",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "no token",
+      "expect": "reject",
+      "status": 401,
+      "code": "missing_token",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "garbage",
+      "expect": "reject",
+      "status": 401,
+      "code": "malformed",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    },
+    {
+      "name": "rotation: token signed with the new key (control)",
+      "expect": "accept",
+      "status": 200,
+      "code": null,
+      "note": "unknown kid triggers one JWKS refresh; no restart",
+      "accepted": true,
+      "as_expected": true
+    },
+    {
+      "name": "rotation: old key still published (control)",
+      "expect": "accept",
+      "status": 200,
+      "code": null,
+      "note": "",
+      "accepted": true,
+      "as_expected": true
+    },
+    {
+      "name": "rotation: old key retired, cache refreshed",
+      "expect": "reject",
+      "status": 401,
+      "code": "unknown_key",
+      "note": "",
+      "accepted": false,
+      "as_expected": true
+    }
+  ],
+  "issuer": "in-process LocalIssuer (RS256, 2048-bit keys)"
+}

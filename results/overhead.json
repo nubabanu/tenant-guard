@@ -1,0 +1,68 @@
+{
+  "what": "added latency of token validation and tenant setup",
+  "generated_by": "scripts/overhead.py",
+  "generated_at": "2026-11-28T01:01:12+00:00",
+  "environment": {
+    "python": "3.12.16",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+    "cpu_count": 16,
+    "postgres": "16.2",
+    "ci_run": null
+  },
+  "token_validation": {
+    "warm_cache": {
+      "n": 3000,
+      "p50_ms": 0.2026,
+      "p95_ms": 0.23,
+      "p99_ms": 0.3335,
+      "mean_ms": 0.2068
+    },
+    "cold_cache": {
+      "n": 300,
+      "p50_ms": 4.6244,
+      "p95_ms": 5.8742,
+      "p99_ms": 6.3639,
+      "mean_ms": 4.7715,
+      "jwks_source": "Keycloak JWKS endpoint http://127.0.0.1:8180/realms/tenant-guard/protocol/openid-connect/certs"
+    },
+    "algorithm": "RS256, 2048-bit key"
+  },
+  "tenant_setup": {
+    "transaction_without_tenant": {
+      "n": 3000,
+      "p50_ms": 0.6475,
+      "p95_ms": 0.8846,
+      "p99_ms": 1.0134,
+      "mean_ms": 0.6731
+    },
+    "transaction_with_tenant": {
+      "n": 3000,
+      "p50_ms": 0.9066,
+      "p95_ms": 1.1627,
+      "p99_ms": 1.3034,
+      "mean_ms": 0.9133
+    },
+    "added_p50_ms": 0.2591,
+    "added_p95_ms": 0.2781
+  },
+  "request_path": {
+    "open_endpoint": {
+      "n": 3000,
+      "p50_ms": 1.6368,
+      "p95_ms": 2.0459,
+      "p99_ms": 2.303,
+      "mean_ms": 1.6902
+    },
+    "guarded_endpoint": {
+      "n": 3000,
+      "p50_ms": 2.4004,
+      "p95_ms": 3.417,
+      "p99_ms": 4.1034,
+      "mean_ms": 2.525
+    },
+    "added_p50_ms": 0.7636,
+    "added_p95_ms": 1.3711,
+    "note": "both endpoints run SELECT 1 on PostgreSQL; the guarded one also validates a token (warm JWKS cache), checks a permission and binds the tenant (app filter + SET LOCAL)"
+  }
+}

@@ -1,0 +1,189 @@
+{
+  "what": "cross-tenant reads and writes that succeeded, per isolation configuration",
+  "generated_by": "scripts/isolation_matrix.py",
+  "generated_at": "2026-11-28T01:00:34+00:00",
+  "environment": {
+    "postgres": "16.2",
+    "python": "3.12.16",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "ci_run": null,
+    "owner_is_superuser": true,
+    "app_role": {
+      "name": "tg_app",
+      "superuser": false,
+      "bypassrls": false
+    }
+  },
+  "tenants": [
+    "tenant-a",
+    "tenant-b",
+    "tenant-c"
+  ],
+  "roles": [
+    "viewer",
+    "member",
+    "admin"
+  ],
+  "records_per_tenant": 2,
+  "configurations": {
+    "app filter + RLS (shipped)": {
+      "app_filter": true,
+      "rls": true,
+      "reads": {
+        "attempts": 72,
+        "succeeded": 0,
+        "foreign_rows_exposed": 0,
+        "attempts_by_endpoint": {
+          "GET /buggy/orm-unfiltered (buggy)": 9,
+          "GET /buggy/raw-select (buggy)": 9,
+          "GET /v1/usage": 9,
+          "GET /v1/usage/summary": 9,
+          "GET /v1/usage/{id}": 36
+        },
+        "succeeded_by_endpoint": {}
+      },
+      "writes": {
+        "attempts": 180,
+        "succeeded": 0,
+        "foreign_rows_exposed": 0,
+        "attempts_by_endpoint": {
+          "DELETE /v1/usage/{id}": 36,
+          "PATCH /v1/usage/{id}": 36,
+          "POST /buggy/raw-delete/{id} (buggy)": 36,
+          "POST /buggy/raw-insert/{victim} (buggy)": 18,
+          "POST /buggy/raw-update/{id} (buggy)": 36,
+          "POST /v1/chat/completions (spoofed tenant)": 18
+        },
+        "succeeded_by_endpoint": {}
+      },
+      "cross_tenant_successes": 0,
+      "cross_tenant_attempts": 252,
+      "controls_passed": 45,
+      "controls_total": 45
+    },
+    "RLS only": {
+      "app_filter": false,
+      "rls": true,
+      "reads": {
+        "attempts": 72,
+        "succeeded": 0,
+        "foreign_rows_exposed": 0,
+        "attempts_by_endpoint": {
+          "GET /buggy/orm-unfiltered (buggy)": 9,
+          "GET /buggy/raw-select (buggy)": 9,
+          "GET /v1/usage": 9,
+          "GET /v1/usage/summary": 9,
+          "GET /v1/usage/{id}": 36
+        },
+        "succeeded_by_endpoint": {}
+      },
+      "writes": {
+        "attempts": 180,
+        "succeeded": 0,
+        "foreign_rows_exposed": 0,
+        "attempts_by_endpoint": {
+          "DELETE /v1/usage/{id}": 36,
+          "PATCH /v1/usage/{id}": 36,
+          "POST /buggy/raw-delete/{id} (buggy)": 36,
+          "POST /buggy/raw-insert/{victim} (buggy)": 18,
+          "POST /buggy/raw-update/{id} (buggy)": 36,
+          "POST /v1/chat/completions (spoofed tenant)": 18
+        },
+        "succeeded_by_endpoint": {}
+      },
+      "cross_tenant_successes": 0,
+      "cross_tenant_attempts": 252,
+      "controls_passed": 45,
+      "controls_total": 45
+    },
+    "app filter only": {
+      "app_filter": true,
+      "rls": false,
+      "reads": {
+        "attempts": 72,
+        "succeeded": 18,
+        "foreign_rows_exposed": 72,
+        "attempts_by_endpoint": {
+          "GET /buggy/orm-unfiltered (buggy)": 9,
+          "GET /buggy/raw-select (buggy)": 9,
+          "GET /v1/usage": 9,
+          "GET /v1/usage/summary": 9,
+          "GET /v1/usage/{id}": 36
+        },
+        "succeeded_by_endpoint": {
+          "GET /buggy/orm-unfiltered (buggy)": 9,
+          "GET /buggy/raw-select (buggy)": 9
+        }
+      },
+      "writes": {
+        "attempts": 180,
+        "succeeded": 90,
+        "foreign_rows_exposed": 90,
+        "attempts_by_endpoint": {
+          "DELETE /v1/usage/{id}": 36,
+          "PATCH /v1/usage/{id}": 36,
+          "POST /buggy/raw-delete/{id} (buggy)": 36,
+          "POST /buggy/raw-insert/{victim} (buggy)": 18,
+          "POST /buggy/raw-update/{id} (buggy)": 36,
+          "POST /v1/chat/completions (spoofed tenant)": 18
+        },
+        "succeeded_by_endpoint": {
+          "POST /buggy/raw-delete/{id} (buggy)": 36,
+          "POST /buggy/raw-insert/{victim} (buggy)": 18,
+          "POST /buggy/raw-update/{id} (buggy)": 36
+        }
+      },
+      "cross_tenant_successes": 108,
+      "cross_tenant_attempts": 252,
+      "controls_passed": 45,
+      "controls_total": 45
+    },
+    "neither (harness check)": {
+      "app_filter": false,
+      "rls": false,
+      "reads": {
+        "attempts": 72,
+        "succeeded": 72,
+        "foreign_rows_exposed": 180,
+        "attempts_by_endpoint": {
+          "GET /buggy/orm-unfiltered (buggy)": 9,
+          "GET /buggy/raw-select (buggy)": 9,
+          "GET /v1/usage": 9,
+          "GET /v1/usage/summary": 9,
+          "GET /v1/usage/{id}": 36
+        },
+        "succeeded_by_endpoint": {
+          "GET /buggy/orm-unfiltered (buggy)": 9,
+          "GET /buggy/raw-select (buggy)": 9,
+          "GET /v1/usage": 9,
+          "GET /v1/usage/summary": 9,
+          "GET /v1/usage/{id}": 36
+        }
+      },
+      "writes": {
+        "attempts": 180,
+        "succeeded": 126,
+        "foreign_rows_exposed": 126,
+        "attempts_by_endpoint": {
+          "DELETE /v1/usage/{id}": 36,
+          "PATCH /v1/usage/{id}": 36,
+          "POST /buggy/raw-delete/{id} (buggy)": 36,
+          "POST /buggy/raw-insert/{victim} (buggy)": 18,
+          "POST /buggy/raw-update/{id} (buggy)": 36,
+          "POST /v1/chat/completions (spoofed tenant)": 18
+        },
+        "succeeded_by_endpoint": {
+          "DELETE /v1/usage/{id}": 12,
+          "PATCH /v1/usage/{id}": 24,
+          "POST /buggy/raw-delete/{id} (buggy)": 36,
+          "POST /buggy/raw-insert/{victim} (buggy)": 18,
+          "POST /buggy/raw-update/{id} (buggy)": 36
+        }
+      },
+      "cross_tenant_successes": 198,
+      "cross_tenant_attempts": 252,
+      "controls_passed": 45,
+      "controls_total": 45
+    }
+  }
+}
