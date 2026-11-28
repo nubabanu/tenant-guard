@@ -1,0 +1,45 @@
+# GitOps: Argo CD watches this repository and keeps the staging namespace equal to the
+# chart at deploy/helm/inference-gateway with values-staging.yaml. A merge to main is
+# a deployment; reverting the commit is a rollback.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: inference-gateway-staging
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: tenant-guard
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/zuhalsicim/tenant-guard.git
+    targetRevision: main
+    path: deploy/helm/inference-gateway
+    helm:
+      releaseName: inference-gateway
+      valueFiles:
+        - values.yaml
+        - values-staging.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: inference-staging
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
+  # Secrets come from outside Git (External Secrets / Sealed Secrets); never diff them.
+  ignoreDifferences:
+    - group: ""
+      kind: Secret
+      jsonPointers:
+        - /data
