@@ -15,12 +15,19 @@
 {{- end }}
 {{- end }}
 
-{{- define "gateway.labels" -}}
+{{- /* Labels shared by every object; each object adds its own app.kubernetes.io/component. */ -}}
+{{- define "gateway.commonLabels" -}}
 helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" }}
-{{ include "gateway.selectorLabels" . }}
+app.kubernetes.io/name: {{ include "gateway.name" . }}
+app.kubernetes.io/instance: {{ .Release.Name }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 app.kubernetes.io/part-of: tenant-guard
+{{- end }}
+
+{{- define "gateway.labels" -}}
+{{ include "gateway.commonLabels" . }}
+app.kubernetes.io/component: gateway
 {{- end }}
 
 {{- define "gateway.selectorLabels" -}}

@@ -4,7 +4,7 @@ kind: Deployment
 metadata:
   name: {{ include "gateway.fullname" . }}-fake-upstream
   labels:
-    {{- include "gateway.labels" . | nindent 4 }}
+    {{- include "gateway.commonLabels" . | nindent 4 }}
     app.kubernetes.io/component: fake-upstream
 spec:
   replicas: {{ .Values.fakeUpstream.replicaCount }}
@@ -68,7 +68,7 @@ kind: Service
 metadata:
   name: {{ include "gateway.fullname" . }}-fake-upstream
   labels:
-    {{- include "gateway.labels" . | nindent 4 }}
+    {{- include "gateway.commonLabels" . | nindent 4 }}
     app.kubernetes.io/component: fake-upstream
 spec:
   selector:
