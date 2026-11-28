@@ -1,0 +1,13 @@
+.git
+.github
+.venv
+.local
+.mypy_cache
+.pytest_cache
+.ruff_cache
+.hypothesis
+**/__pycache__
+results
+deploy
+tests
+keycloak
