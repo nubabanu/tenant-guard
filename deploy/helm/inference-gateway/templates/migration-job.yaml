@@ -1,0 +1,57 @@
+{{- if .Values.migration.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "gateway.fullname" . }}-migrate
+  labels:
+    {{- include "gateway.labels" . | nindent 4 }}
+  annotations:
+    # Helm runs it before install and upgrade; Argo CD maps these hooks to PreSync.
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "0"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 300
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ include "gateway.name" . }}
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/component: migration
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: migrate
+          image: {{ include "gateway.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["python", "-m", "inference_gateway.migrate"]
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          env:
+            - name: GATEWAY_MIGRATE_OWNER_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.migration.ownerSecret }}
+                  key: {{ .Values.migration.ownerSecretKey }}
+            - name: GATEWAY_MIGRATE_APP_ROLE
+              value: {{ .Values.migration.appRole | quote }}
+            - name: GATEWAY_MIGRATE_APP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.migration.appPasswordSecret }}
+                  key: {{ .Values.migration.appPasswordSecretKey }}
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {memory: 256Mi}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+{{- end }}

@@ -1,0 +1,14 @@
+# Values for the CI smoke test on a kind cluster (see .github/workflows/ci.yml).
+image:
+  repository: tenant-guard-gateway
+  tag: ci
+  pullPolicy: Never
+replicaCount: 1
+oidc:
+  # In-cluster Keycloak from deploy/kind/keycloak.yaml
+  issuer: http://keycloak:8080/realms/tenant-guard
+podDisruptionBudget:
+  enabled: false
+resources:
+  requests: {cpu: 50m, memory: 128Mi}
+  limits: {memory: 512Mi}

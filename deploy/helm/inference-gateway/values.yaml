@@ -1,0 +1,152 @@
+# Default values for the inference gateway. Secrets are never put here: the chart only
+# references Kubernetes Secrets that exist already (created by External Secrets, Sealed
+# Secrets or by hand), so the values file can live in Git (GitOps).
+
+image:
+  repository: ghcr.io/zuhalsicim/tenant-guard-gateway
+  tag: ""  # defaults to the chart's appVersion
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+replicaCount: 2
+
+oidc:
+  # Keycloak realm URL; tokens must carry exactly this "iss".
+  issuer: https://keycloak.example.com/realms/tenant-guard
+  audience: inference-gateway
+  # Keycloak client whose client roles (viewer, member, admin, service) count.
+  roleClient: inference-gateway
+  tenantClaim: tenant_id
+  # Empty: {issuer}/protocol/openid-connect/certs
+  jwksUrl: ""
+  jwksTtlSeconds: 300
+  leewaySeconds: 30
+
+database:
+  # Secret with the asyncpg URL of the *application* role (never a superuser:
+  # superusers and BYPASSRLS roles skip row-level security).
+  existingSecret: inference-gateway-db
+  secretKey: url
+  poolSize: 10
+
+redis:
+  enabled: true
+  existingSecret: inference-gateway-redis
+  secretKey: url
+
+rateLimit:
+  capacity: 60       # burst per tenant
+  perSecond: 1       # sustained requests per second per tenant
+
+upstream:
+  # OpenAI-compatible inference server (vLLM, TGI, ...). Defaults to the fake upstream below.
+  url: ""
+  # Client-credentials login of the gateway towards the upstream.
+  clientId: gateway-service
+  existingSecret: inference-gateway-upstream
+  secretKey: client-secret
+  tokenUrl: ""       # empty: {issuer}/protocol/openid-connect/token
+  timeoutSeconds: 60
+
+models:
+  - fake-small
+  - fake-large
+
+migration:
+  # Helm pre-install/pre-upgrade hook (Argo CD runs it as a PreSync hook): creates the
+  # schema, turns on RLS and creates the application role.
+  enabled: true
+  ownerSecret: inference-gateway-db-owner
+  ownerSecretKey: url
+  appRole: tg_app
+  appPasswordSecret: inference-gateway-db
+  appPasswordSecretKey: password
+
+fakeUpstream:
+  enabled: true
+  requireServiceToken: true
+  audience: inference-upstream
+  requiredRole: upstream-invoke
+  replicaCount: 1
+  resources:
+    requests: {cpu: 50m, memory: 96Mi}
+    limits: {memory: 256Mi}
+
+otel:
+  enabled: false
+  endpoint: http://otel-collector.observability:4318
+  serviceName: inference-gateway
+
+service:
+  type: ClusterIP
+  port: 80
+
+metrics:
+  podAnnotations: true        # prometheus.io/scrape annotations
+  serviceMonitor:
+    enabled: false            # needs the Prometheus Operator CRDs
+    interval: 30s
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 160Mi
+  limits:
+    memory: 512Mi
+
+probes:
+  liveness:
+    path: /healthz
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    failureThreshold: 3
+  readiness:
+    # /readyz checks PostgreSQL and Redis
+    path: /readyz
+    initialDelaySeconds: 3
+    periodSeconds: 5
+    failureThreshold: 3
+  startup:
+    path: /healthz
+    periodSeconds: 2
+    failureThreshold: 30
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+topologySpreadConstraints: []

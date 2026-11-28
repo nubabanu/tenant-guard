@@ -1,0 +1,9 @@
+apiVersion: v2
+name: inference-gateway
+description: OpenAI-compatible inference gateway with Keycloak auth, per-tenant isolation (app filter + PostgreSQL RLS), rate limits and metering
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords: [fastapi, keycloak, multi-tenancy, openai, gateway]
+sources:
+  - https://github.com/zuhalsicim/tenant-guard

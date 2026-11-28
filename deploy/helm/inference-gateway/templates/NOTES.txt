@@ -1,0 +1,8 @@
+The inference gateway is deployed as {{ include "gateway.fullname" . }} in namespace {{ .Release.Namespace }}.
+
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "gateway.fullname" . }} 8000:{{ .Values.service.port }}
+  curl -s localhost:8000/readyz          # PostgreSQL and Redis reachable?
+  curl -s localhost:8000/metrics | head  # Prometheus metrics
+
+Calls need a Keycloak access token from {{ .Values.oidc.issuer }}
+with audience "{{ .Values.oidc.audience }}", a "{{ .Values.oidc.tenantClaim }}" claim and a client role of "{{ .Values.oidc.roleClient }}".
