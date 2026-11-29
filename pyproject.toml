@@ -46,6 +46,7 @@ dev = [
     "mypy>=1.13",
     "ruff>=0.8",
     "pre-commit>=4.7",
+    "coverage>=7.18",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -91,3 +92,13 @@ warn_unreachable = true
 [[tool.mypy.overrides]]
 module = ["fakeredis.*", "asyncpg.*"]
 ignore_missing_imports = true
+
+[tool.coverage.run]
+branch = true
+source = ["tenant_guard", "inference_gateway"]
+
+[tool.coverage.report]
+# 85.2 % on 29 Nov 2026. The floor is the multiple of 5 at least one point below,
+# so that a small difference between Linux and Windows runs cannot fail it.
+# Raise it when tests are added; never lower it.
+fail_under = 80

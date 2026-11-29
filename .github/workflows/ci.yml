@@ -55,7 +55,10 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
       - run: pip install -e ".[dev]"
-      - run: pytest -q
+      - run: coverage run -m pytest -q
+      - name: Coverage table in the run summary
+        if: ${{ !cancelled() }}
+        run: coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
 
   integration:
     name: integration (PostgreSQL, Redis, Keycloak)
