@@ -45,6 +45,7 @@ dev = [
     "aiosqlite>=0.20",
     "mypy>=1.13",
     "ruff>=0.8",
+    "pre-commit>=4.7",
 ]
 
 [tool.hatch.build.targets.wheel]
