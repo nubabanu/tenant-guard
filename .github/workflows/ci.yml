@@ -17,21 +17,24 @@ env:
   KEYCLOAK_IMAGE: quay.io/keycloak/keycloak:26.8.1
 
 jobs:
-  lint:
-    name: ruff + mypy
+  pre-commit:
+    name: pre-commit (ruff, mypy, typos, workflow, Dockerfile and secret checks)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # gitleaks-history reads every commit
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: pyproject.toml
-      - run: pip install -e ".[dev]"
-      - run: ruff check .
-      - run: ruff format --check .
-      - run: mypy
+      - run: pip install -e ".[dev]" # the mypy hook runs from this environment
+      - run: pre-commit run --all-files --show-diff-on-failure
+      - name: No secret in any commit
+        run: pre-commit run --hook-stage manual gitleaks-history --all-files
       - name: README figures match results/
         run: python -m scripts.results_report --check-readme
 
@@ -43,8 +46,10 @@ jobs:
       matrix:
         python: ["3.12", "3.13"]
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
           cache: pip
@@ -76,7 +81,9 @@ jobs:
       TG_KEYCLOAK_URL: http://localhost:8080
       CI_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       # Service containers cannot take a command, and Keycloak needs "start-dev --import-realm".
       - name: Start Keycloak with the test realms
         run: |
@@ -84,7 +91,7 @@ jobs:
             -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
             -v "$PWD/keycloak:/opt/keycloak/data/import:ro" \
             "$KEYCLOAK_IMAGE" start-dev --import-realm
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
           cache: pip
@@ -92,7 +99,7 @@ jobs:
       - run: pip install -e ".[dev]"
       - name: Wait for Keycloak
         run: |
-          for i in $(seq 90); do
+          for _ in $(seq 90); do
             curl -sf http://localhost:8080/realms/tenant-guard/.well-known/openid-configuration >/dev/null && exit 0
             sleep 2
           done
@@ -110,7 +117,7 @@ jobs:
         run: python -m scripts.overhead
       - name: Check the results against their targets
         run: python -m scripts.results_report --check
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: results
@@ -124,8 +131,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: azure/setup-helm@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
           version: v3.22.1
       - name: Install kubeconform
@@ -158,13 +167,15 @@ jobs:
     timeout-minutes: 25
     needs: [helm]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Build the image
         run: docker build -t tenant-guard-gateway:ci .
-      - uses: helm/kind-action@v1
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
         with:
           cluster_name: tg
-      - uses: azure/setup-helm@v5
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
           version: v3.22.1
       - name: Load the image into kind
