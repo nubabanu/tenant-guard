@@ -64,6 +64,10 @@ jobs:
     name: integration (PostgreSQL, Redis, Keycloak)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # the Sigstore certificate for the attestation
+      attestations: write # store the attestation on the repository
     services:
       postgres:
         image: postgres:17
@@ -120,6 +124,12 @@ jobs:
         run: python -m scripts.overhead
       - name: Check the results against their targets
         run: python -m scripts.results_report --check
+      # Sign the result files of main, the ones the README cites:
+      # gh attestation verify <file> --repo <this repository> shows the run that wrote it.
+      - if: ${{ github.ref == 'refs/heads/main' }}
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: results/*.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
