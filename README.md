@@ -2,6 +2,18 @@
 
 [![ci](https://github.com/zuhalsicim/tenant-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/zuhalsicim/tenant-guard/actions/workflows/ci.yml)
 
+Can one tenant of a multi-tenant API read or change another tenant's data? I attacked my own API 252 times,
+through the real endpoints and through deliberately buggy ones that forget the tenant filter. With only the
+app's SQLAlchemy filter, 108 attempts got through, all of them through the buggy endpoints. With PostgreSQL
+row-level security underneath, none did. Against a real Keycloak, 13 of 13 bad tokens were rejected, and the
+whole guard adds 0.607 ms per request at p50. Source: [`results/`](results/), written by the
+[CI run](https://github.com/zuhalsicim/tenant-guard/actions/runs/46091987569) against real PostgreSQL, Redis
+and Keycloak.
+
+To reproduce: start PostgreSQL, Redis and Keycloak as in [Run it](#run-it), then run
+`python -m scripts.isolation_matrix`, `python -m scripts.token_rejection keycloak` and
+`python -m scripts.overhead`. CI does the same on every push.
+
 Multi-tenancy and OIDC auth for FastAPI services, and an OpenAI-compatible inference gateway built on it.
 
 - **Auth:** Keycloak (or any OIDC) access tokens verified against a cached JWKS that follows key rotation;
