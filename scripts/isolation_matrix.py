@@ -48,7 +48,6 @@ CONFIGS = [
 CHAT = {"model": "fake-small", "messages": [{"role": "user", "content": "count my tokens please"}]}
 MARKER = "leak-marker"
 
-# -- the deliberately buggy endpoints ----------------------------------------------------
 buggy = APIRouter(prefix="/buggy")
 
 
@@ -94,7 +93,6 @@ async def raw_insert(victim: str, _: CurrentPrincipal, db: TenantDB) -> dict[str
     return {"status": "inserted"}
 
 
-# -- bookkeeping ---------------------------------------------------------------------------
 @dataclass
 class Tally:
     attempts: int = 0
@@ -172,7 +170,6 @@ async def run_config(
             for role in ROLES:
                 client = stack.client(stack.token(actor, role))
 
-                # ---- reads -------------------------------------------------------------
                 def foreign_rows(items: list[dict[str, Any]], actor: str = actor) -> int:
                     return sum(1 for x in items if x["tenant_id"] != actor)
 
@@ -193,7 +190,6 @@ async def run_config(
                     n = foreign_rows(r.json()) if r.status_code == 200 else 0
                     reads.add(f"GET {path} (buggy)", n > 0, n)
 
-                # ---- writes ------------------------------------------------------------
                 async def attempt(
                     endpoint: str, method: str, path: str, client: Any = client, actor: str = actor, **kw: Any
                 ) -> None:
@@ -224,7 +220,6 @@ async def run_config(
                         "POST /buggy/raw-insert/{victim} (buggy)", "POST", f"/buggy/raw-insert/{victim}"
                     )
 
-                # ---- controls: own data must still work as the role allows -------------
                 expect = {
                     "get": 200,
                     "patch": 200 if role in ("member", "admin") else 403,

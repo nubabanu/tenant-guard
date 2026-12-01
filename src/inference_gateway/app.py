@@ -42,11 +42,13 @@ from inference_gateway.settings import Settings
 from inference_gateway.tracing import setup_tracing, tag_current_span
 from inference_gateway.upstream import Upstream, UpstreamError
 from tenant_guard import (
+    AuthenticationError,
     BucketConfig,
     ClientCredentials,
     CurrentPrincipal,
     JWKSCache,
     Principal,
+    RejectReason,
     RolePermissions,
     TenantDB,
     TenantGuard,
@@ -60,6 +62,7 @@ from tenant_guard import (
     tenant_session,
     tenant_sessionmaker,
 )
+from tenant_guard.dependencies import get_guard
 
 log = logging.getLogger("inference_gateway")
 
@@ -170,21 +173,33 @@ def _meter(
     dependencies=[Depends(traced), Depends(require("inference:invoke")), Depends(rate_limit())],
 )
 async def chat_completions(
+    request: Request,
     body: ChatCompletionRequest,
     gw: GatewayDep,
     principal: CurrentPrincipal,
-    db: TenantDB,
 ) -> Response:
+    if principal.tenant_id is None:
+        raise AuthenticationError(RejectReason.MISSING_TENANT, "this endpoint needs a tenant")
     if body.model not in gw.settings.models:
         return openai_error(404, f"model {body.model!r} does not exist", "model_not_found")
     request_id = f"req-{uuid.uuid4().hex}"
+    tenant = principal.tenant_id
+    app_filter = get_guard(request).app_filter
     # Headers to the upstream are built here from the verified token. Anything the
     # client sent (an X-Tenant-ID header, a "user" field) never decides the tenant.
-    headers = {"X-Request-ID": request_id, "X-Tenant-ID": principal.tenant_id or ""}
+    headers = {"X-Request-ID": request_id, "X-Tenant-ID": tenant}
     payload = body.model_dump(exclude_none=True)
 
     if body.stream:
-        return await _stream(gw, principal, body, payload, headers, request_id)
+        return await _stream(
+            gw,
+            principal,
+            body,
+            payload=payload,
+            headers=headers,
+            request_id=request_id,
+            app_filter=app_filter,
+        )
 
     try:
         completion = await gw.upstream.complete(payload, headers)
@@ -194,8 +209,9 @@ async def chat_completions(
     usage = Usage.model_validate(
         completion.get("usage") or {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
     )
-    db.add(_meter(gw, principal, body.model, usage, request_id, streamed=False, estimated=False))
-    await db.commit()
+    async with tenant_session(gw.sessionmaker, tenant, app_filter=app_filter) as db:
+        db.add(_meter(gw, principal, body.model, usage, request_id, streamed=False, estimated=False))
+        await db.commit()
     return JSONResponse(completion, headers={"X-Request-ID": request_id})
 
 
@@ -203,13 +219,15 @@ async def _stream(
     gw: Gateway,
     principal: Principal,
     body: ChatCompletionRequest,
+    *,
     payload: dict[str, Any],
     headers: dict[str, str],
     request_id: str,
+    app_filter: bool = True,
 ) -> Response:
     client_wants_usage = bool(body.stream_options and body.stream_options.include_usage)
     payload["stream_options"] = {"include_usage": True}  # the gateway always needs the count
-    assert principal.tenant_id is not None  # tenant_db refused tenant-less tokens already
+    assert principal.tenant_id is not None
     tenant = principal.tenant_id
 
     try:
@@ -237,7 +255,8 @@ async def _stream(
                         streamed_words += count_tokens(str((choice.get("delta") or {}).get("content") or ""))
                 yield f"{line}\n\n".encode()
         finally:
-            with anyio.CancelScope(shield=True):  # meter even if the client hung up
+            with anyio.move_on_after(5.0) as cleanup_scope:
+                cleanup_scope.shield = True  # meter even if the client hung up, bounded at 5 s
                 await upstream_cm.__aexit__(None, None, None)
                 estimated = usage is None
                 if usage is None:
@@ -249,7 +268,7 @@ async def _stream(
                         completion_tokens=streamed_words,
                         total_tokens=prompt + streamed_words,
                     )
-                async with tenant_session(gw.sessionmaker, tenant) as db:
+                async with tenant_session(gw.sessionmaker, tenant, app_filter=app_filter) as db:
                     db.add(
                         _meter(
                             gw, principal, body.model, usage, request_id, streamed=True, estimated=estimated

@@ -35,4 +35,3 @@ The README has a table of the modules.
 - No dead code: no unused functions, arguments, settings or commented-out code.
 - Comments say why, not what: no section banners, no emoji, no docstrings that repeat the signature, no marketing words.
 - A new dependency, tool, limit or threshold gets a short entry in DECISIONS.md: why, and which alternative was rejected.
-- Commits are authored as `Zuhal Karadavut <94466074+zuhalsicim@users.noreply.github.com>`; a message says what changed and why, with no trailers.

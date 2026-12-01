@@ -2,6 +2,24 @@
 
 Each entry: what was chosen, why, and what was rejected.
 
+## Architecture and Isolation
+
+### Two independent tenant-isolation layers (`tenant_guard.tenancy`)
+
+Every tenant-scoped table is guarded simultaneously in SQLAlchemy (`do_orm_execute` + `before_flush` on `TenantSession`) and in PostgreSQL (`ENABLE` + `FORCE ROW LEVEL SECURITY` with identical `USING` and `WITH CHECK` predicates, accessed via a `NOSUPERUSER NOBYPASSRLS` application role). The ORM layer provides deterministic `CrossTenantWriteError` / `TenantContextError` exceptions and works on SQLite in fast unit tests; PostgreSQL RLS catches raw `text()` SQL, accidental `SKIP_FILTER_OPTION` opt-outs, and Core DML bypasses. Rejected: application-only `WHERE tenant_id = ...` conventions (one forgotten filter leaks every tenant) and schema-per-tenant migrations (linear migration overhead with tenant count).
+
+### Transaction-local `set_config` and `NULLIF(..., '')` fail-closed pooling
+
+At `after_begin`, `TenantSession` executes `SELECT set_config('app.tenant_id', :tenant, true)`. Passing `is_local = true` binds the setting strictly to the current PostgreSQL transaction so returning a connection to SQLAlchemy's pool or PgBouncer transaction-pooling mode automatically resets it. Because PostgreSQL returns `''` (empty string) rather than `NULL` after a custom GUC has been set and reset on a backend, the RLS policy wraps `current_setting('app.tenant_id', true)` in `NULLIF(..., '')`: `tenant_id = NULL` evaluates to `UNKNOWN`, so an unbound `system_session` sees zero rows instead of matching an empty string. Rejected: session-level `SET app.tenant_id`, which leaks across pooled requests if `RESET` is skipped on error.
+
+### JWKS key rotation with refresh cooldown and fail-closed `503`
+
+`JWKSCache` caches the identity provider's signing keys for `ttl` seconds, refreshes immediately when a token presents an unknown `kid` (so Keycloak key rotation succeeds without downtime), and enforces `min_refresh_interval` under an `asyncio.Lock` so a flood of forged random `kid` headers cannot turn the gateway into an amplification proxy against Keycloak. When the IdP is unreachable and no valid key is cached, `TokenValidator` raises `IdentityProviderUnavailable`, mapped to `503 Service Unavailable` with `Retry-After: 5` rather than `401`. Rejected: per-request JWKS fetches and unthrottled refresh-on-miss.
+
+### Permission before rate limit, and zero DB sessions held during upstream inference
+
+On `POST /v1/chat/completions`, FastAPI resolves `require("inference:invoke")` before `rate_limit()` so callers lacking permission receive `403` without draining their tenant's Redis Lua token bucket. The handler does not inject `TenantDB` across the upstream HTTP call or SSE stream: it opens a short-lived `tenant_session` only after `upstream.complete()` returns, or inside a 5-second shielded `anyio.move_on_after(5.0)` finalizer when `relay()` closes (even on client disconnect), preventing slow LLM generations from exhausting the PostgreSQL connection pool. Rejected: holding a request-scoped `AsyncSession` open for the duration of token streaming.
+
 ## Checks and CI
 
 ### pre-commit runs the checks

@@ -67,9 +67,63 @@ def _bypass(session: Session) -> bool:
     return bool(session.info.get(BYPASS_KEY, False))
 
 
+def _extract_bound_val(raw: Any) -> Any:
+    return getattr(raw, "value", raw)
+
+
+def _iter_mapping_tenants(mapping: dict[Any, Any]) -> list[Any]:
+    return [
+        _extract_bound_val(bind) for col, bind in mapping.items() if getattr(col, "key", col) == "tenant_id"
+    ]
+
+
+def _collect_dml_tenants(stmt: Any, params: Any) -> list[Any]:
+    found: list[Any] = []
+    raw_values = getattr(stmt, "_values", None)
+    if isinstance(raw_values, dict):
+        found.extend(_iter_mapping_tenants(raw_values))
+
+    multi_values = getattr(stmt, "_multi_values", None)
+    if multi_values:
+        for group in multi_values:
+            rows = group if isinstance(group, list | tuple) else [group]
+            for row in rows:
+                if isinstance(row, dict):
+                    found.extend(_iter_mapping_tenants(row))
+
+    param_dicts: list[dict[str, Any]] = []
+    if isinstance(params, dict):
+        param_dicts = [params]
+    elif isinstance(params, list | tuple):
+        param_dicts = [p for p in params if isinstance(p, dict)]
+    for pdict in param_dicts:
+        if "tenant_id" in pdict:
+            found.append(pdict["tenant_id"])
+    return found
+
+
+def _check_dml_tenant_values(state: ORMExecuteState, tenant: str) -> None:
+    if not any(issubclass(m.class_, TenantScoped) for m in state.all_mappers):
+        return
+
+    stmt: Any = state.statement
+    explicit_vals = _collect_dml_tenants(stmt, state.parameters)
+    for val in explicit_vals:
+        if val is not None and val != tenant:
+            raise CrossTenantWriteError(f"write for tenant {val!r} in a {tenant!r} session")
+
+    if (
+        state.is_insert
+        and not explicit_vals
+        and not getattr(stmt, "_multi_values", None)
+        and not state.parameters
+    ):
+        state.statement = stmt.values(tenant_id=tenant)
+
+
 @event.listens_for(TenantSession, "do_orm_execute")
 def _add_tenant_criteria(state: ORMExecuteState) -> None:
-    if not (state.is_select or state.is_update or state.is_delete):
+    if not (state.is_select or state.is_update or state.is_delete or state.is_insert):
         return
     if state.is_column_load or state.is_relationship_load:
         return  # criteria from the parent statement already propagate to these loads
@@ -81,18 +135,21 @@ def _add_tenant_criteria(state: ORMExecuteState) -> None:
     tenant = _tenant_of(session)
     if tenant is None:
         raise TenantContextError("tenant-scoped query on a session without a tenant")
-    state.statement = state.statement.options(
-        with_loader_criteria(
-            TenantScoped,
-            lambda cls: cls.tenant_id == tenant,
-            include_aliases=True,
+    if state.is_insert or state.is_update:
+        _check_dml_tenant_values(state, tenant)
+    if state.is_select or state.is_update or state.is_delete:
+        state.statement = state.statement.options(
+            with_loader_criteria(
+                TenantScoped,
+                lambda cls: cls.tenant_id == tenant,
+                include_aliases=True,
+            )
         )
-    )
 
 
 @event.listens_for(TenantSession, "after_begin")
 def _set_transaction_tenant(
-    session: Session, transaction: SessionTransaction, connection: Connection
+    session: Session, _transaction: SessionTransaction, connection: Connection
 ) -> None:
     if _bypass(session):
         return
@@ -109,7 +166,7 @@ def _set_transaction_tenant(
 
 
 @event.listens_for(TenantSession, "before_flush")
-def _guard_writes(session: Session, flush_context: Any, instances: Any) -> None:
+def _guard_writes(session: Session, _flush_context: Any, _instances: Any) -> None:
     if _bypass(session):
         return
     tenant = _tenant_of(session)

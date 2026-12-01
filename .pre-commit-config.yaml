@@ -36,6 +36,18 @@ repos:
         language: system
         types: [python]
         pass_filenames: false
+      - id: vulture
+        name: vulture
+        entry: vulture
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: import-linter
+        name: lint-imports
+        entry: lint-imports
+        language: system
+        types: [python]
+        pass_filenames: false
 
   - repo: https://github.com/crate-ci/typos
     rev: v1.52.2

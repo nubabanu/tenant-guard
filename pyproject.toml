@@ -45,6 +45,9 @@ dev = [
     "aiosqlite>=0.20",
     "mypy>=1.13",
     "ruff>=0.8",
+    "vulture>=2.11",
+    "import-linter>=2.1",
+    "deptry>=0.20",
     "pre-commit>=4.7",
     "coverage>=7.18",
 ]
@@ -69,13 +72,22 @@ target-version = "py312"
 src = ["src", "tests", "scripts"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "ASYNC", "S", "PT", "TC"]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C90", "PL", "RUF", "ASYNC", "S", "PT", "TC"]
 ignore = [
+    "PLC0415",
+    "PLR0911",
+    "PLR0912",
+    "PLR0913",
+    "PLR0915",
+    "PLR2004",
     "S101",  # assert is how pytest works
     "S105",  # "token" in variable names is not a hardcoded password
     "S106",
     "TC001", "TC002", "TC003",  # FastAPI and Pydantic resolve annotations at runtime
 ]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 16
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S311", "S608"]
@@ -102,3 +114,38 @@ source = ["tenant_guard", "inference_gateway"]
 # so that a small difference between Linux and Windows runs cannot fail it.
 # Raise it when tests are added; never lower it.
 fail_under = 80
+
+[tool.vulture]
+paths = ["src", "scripts"]
+min_confidence = 80
+
+[tool.importlinter]
+root_packages = ["tenant_guard", "inference_gateway"]
+
+[[tool.importlinter.contracts]]
+name = "Reusable tenant_guard library never imports inference_gateway"
+type = "layers"
+layers = [
+    "inference_gateway",
+    "tenant_guard",
+]
+
+[[tool.importlinter.contracts]]
+name = "Internal layering inside tenant_guard"
+type = "layers"
+containers = ["tenant_guard"]
+layers = [
+    "dependencies",
+    "rbac | ratelimit | tenancy",
+    "auth",
+    "errors",
+]
+
+[[tool.importlinter.contracts]]
+name = "Tenancy, rate-limiting, and RBAC stay mutually independent"
+type = "independence"
+modules = [
+    "tenant_guard.rbac",
+    "tenant_guard.ratelimit",
+    "tenant_guard.tenancy",
+]

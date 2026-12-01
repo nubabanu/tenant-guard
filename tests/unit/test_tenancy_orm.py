@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 
 import pytest
-from sqlalchemy import ForeignKey, String, delete, func, select, text, update
+from sqlalchemy import ForeignKey, String, delete, func, insert, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, selectinload
 
@@ -169,3 +169,15 @@ async def test_shared_tables_are_not_filtered(maker: async_sessionmaker[AsyncSes
 async def test_app_filter_can_be_disabled_for_experiments(maker: async_sessionmaker[AsyncSession]) -> None:
     async with tenant_session(maker, "acme", app_filter=False) as s:
         assert len((await s.scalars(select(Project))).all()) == 3
+
+
+async def test_core_insert_and_update_enforce_session_tenant(maker: async_sessionmaker[AsyncSession]) -> None:
+    async with tenant_session(maker, "acme") as s:
+        await s.execute(insert(Project).values(id=20, name="core-stamped"))
+        await s.commit()
+        with pytest.raises(CrossTenantWriteError):
+            await s.execute(insert(Project).values(id=21, tenant_id="globex", name="smuggled"))
+        with pytest.raises(CrossTenantWriteError):
+            await s.execute(update(Project).values(tenant_id="globex"))
+    async with system_session(maker) as s:
+        assert await s.scalar(select(Project.tenant_id).where(Project.id == 20)) == "acme"
