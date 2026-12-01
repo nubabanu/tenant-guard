@@ -33,5 +33,5 @@ The README has a table of the modules.
 - Result files are written by the code. Never edit one by hand; run the code again.
 - `mypy --strict` stays clean. A `# type: ignore` needs the error code and a reason.
 - No dead code: no unused functions, arguments, settings or commented-out code.
-- Comments say why, not what: no section banners, no emoji, no docstrings that repeat the signature, no marketing words.
+- Comments say why the code does something, not what it does.
 - A new dependency, tool, limit or threshold gets a short entry in DECISIONS.md: why, and which alternative was rejected.
