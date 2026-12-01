@@ -2,6 +2,8 @@
 
 [![ci](https://github.com/zuhalsicim/tenant-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/zuhalsicim/tenant-guard/actions/workflows/ci.yml)
 
+**Project page & proof:** [zuhalsicimkaradavut.com/projects/tenant-guard](https://zuhalsicimkaradavut.com/projects/tenant-guard/) · **Upstream MCP OAuth PR:** [ClickHouse/mcp-clickhouse #275](https://github.com/ClickHouse/mcp-clickhouse/pull/275) · **Author:** [Zuhal Karadavut (Zuhal Sicim · @zuhalsicim)](https://zuhalsicimkaradavut.com)
+
 Can one tenant of a multi-tenant API read or change another tenant's data? I attacked my own API 252 times,
 through the real endpoints and through deliberately buggy ones that forget the tenant filter. With only the
 app's SQLAlchemy filter, 108 attempts got through, all of them through the buggy endpoints. With PostgreSQL
