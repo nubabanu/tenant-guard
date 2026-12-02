@@ -29,3 +29,7 @@ updates:
     groups:
       python:
         patterns: ["*"]
+    ignore:
+      # OpenTelemetry SQLAlchemy instrumentation supports sqlalchemy < 2.1
+      - dependency-name: sqlalchemy
+        versions: [">= 2.1.0"]
