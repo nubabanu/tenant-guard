@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """The application-side filter, checked on SQLite (no RLS there, so this layer stands alone)."""
 
 from __future__ import annotations

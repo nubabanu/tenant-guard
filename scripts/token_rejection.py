@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Result 2: every bad token is refused, every good one accepted.
 
 Each case sends one request to the gateway's ``GET /v1/models`` (needs a valid token and

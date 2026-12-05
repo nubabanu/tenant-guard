@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """FastAPI wiring: one ``TenantGuard`` per app, used through plain dependencies.
 
     guard = TenantGuard(validator, permissions, sessionmaker=maker, limiter=limiter)

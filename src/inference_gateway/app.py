@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """An OpenAI-compatible inference gateway built on tenant_guard.
 
 Every request: verify the Keycloak token -> check the permission -> take a token from

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Integration tests need real services, named by environment variables:
 
 * ``TG_PG_OWNER_URL``  PostgreSQL URL of a superuser or database owner

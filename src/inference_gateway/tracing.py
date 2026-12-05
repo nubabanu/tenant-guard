@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """OpenTelemetry tracing: off by default, OTLP/HTTP exporter when on."""
 
 from __future__ import annotations

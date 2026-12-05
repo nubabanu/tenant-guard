@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Create the schema, turn on row-level security and create the application role.
 
 Runs as the database owner (a Helm hook Job, or ``python -m inference_gateway.migrate``)::

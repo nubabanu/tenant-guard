@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """The whole gateway in one process, for tests and the measurement scripts.
 
 An in-process OIDC issuer stands in for Keycloak, the fake upstream is mounted through

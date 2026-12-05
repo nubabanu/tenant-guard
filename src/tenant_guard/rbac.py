@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Role-based access control: identity-provider roles map to application permissions.
 
 Roles live in Keycloak (realm roles or client roles) and change per organisation.

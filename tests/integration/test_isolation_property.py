@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Property test: whatever sequence of reads and writes tenants run, nobody sees or changes
 another tenant's rows, even through SQL that ignores the tenant filter entirely.
 

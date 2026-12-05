@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """A deterministic stand-in for an OpenAI-compatible inference server (vLLM, TGI, ...).
 
 It counts tokens as whitespace-separated words, answers with an echo, can stream, and

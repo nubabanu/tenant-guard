@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Result 1: can any tenant read or change another tenant's rows?
 
 Every combination of acting tenant x role x endpoint attacks every other tenant's rows,

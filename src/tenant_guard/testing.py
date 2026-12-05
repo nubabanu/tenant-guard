@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """An in-process OIDC issuer for tests: RSA keys, a JWKS endpoint, a token endpoint.
 
 It speaks just enough of Keycloak's dialect (``realm_access``, ``resource_access``,

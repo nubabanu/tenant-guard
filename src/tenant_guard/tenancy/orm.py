@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Tenant isolation inside SQLAlchemy: the first of two independent layers.
 
 Layer 1 (this module, in the application):

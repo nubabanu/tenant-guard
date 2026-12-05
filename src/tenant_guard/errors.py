@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Exceptions raised by tenant_guard.
 
 Every rejection carries a machine-readable reason so that callers (and the

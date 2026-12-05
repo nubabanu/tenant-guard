@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """PostgreSQL row-level security DDL for tenant tables: the second, independent layer.
 
 Things that are easy to get wrong and are handled here:

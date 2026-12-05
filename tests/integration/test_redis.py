@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """The token bucket on a real Redis (the Lua script, TIME and PEXPIRE behave as in production)."""
 
 from __future__ import annotations

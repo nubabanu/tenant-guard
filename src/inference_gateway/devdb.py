@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Helpers for tests and experiments that need a fresh PostgreSQL schema."""
 
 from __future__ import annotations

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Result 3: what does the guard cost per request?
 
 1. Token validation with a warm JWKS cache (signature + claims, no I/O).

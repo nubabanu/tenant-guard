@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Per-tenant token-bucket rate limiting in Redis.
 
 One Lua script does read, refill, take and write in a single atomic step, so any

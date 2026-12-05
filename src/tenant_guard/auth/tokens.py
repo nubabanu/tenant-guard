@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Validation of OIDC access tokens (signed JWTs) issued by Keycloak or any OIDC provider."""
 
 from __future__ import annotations

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """The subset of the OpenAI chat-completions schema the gateway needs to look at.
 
 Unknown fields are kept (``extra="allow"``) and forwarded, so clients can use

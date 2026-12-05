@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Runs the same experiment as scripts/isolation_matrix.py and fails CI if a leak appears."""
 
 from __future__ import annotations

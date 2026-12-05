@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """tenant_guard: multi-tenancy and OIDC authentication for FastAPI services."""
 
 from tenant_guard.auth import (

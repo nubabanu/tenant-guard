@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """PostgreSQL row-level security: the layer that holds when the application filter does not."""
 
 from __future__ import annotations

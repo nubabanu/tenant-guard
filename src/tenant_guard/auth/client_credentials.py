@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """OAuth2 client-credentials grant for service-to-service calls.
 
 Use it as an ``httpx`` auth flow::

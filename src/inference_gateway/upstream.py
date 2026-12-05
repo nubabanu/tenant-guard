@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """HTTP client for the upstream inference server, logged in with client credentials."""
 
 from __future__ import annotations

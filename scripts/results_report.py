@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Turns results/*.json into the README's results section, and checks the results.
 
     python -m scripts.results_report --write          # rewrite the block in README.md

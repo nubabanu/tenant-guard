@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """``python -m inference_gateway`` serves the gateway on :8000."""
 
 from __future__ import annotations

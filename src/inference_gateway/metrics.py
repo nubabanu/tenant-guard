@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Prometheus metrics, kept in a per-app registry so tests can build many apps."""
 
 from __future__ import annotations

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """An async JWKS cache that survives key rotation without hammering the identity provider.
 
 Rules, in order:

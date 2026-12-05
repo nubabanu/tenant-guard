@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """The example gateway end to end, in one process: local issuer, fake upstream, SQLite, fake Redis."""
 
 from __future__ import annotations
