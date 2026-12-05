@@ -34,7 +34,7 @@ def setup_tracing(
     else:
         provider.add_span_processor(SimpleSpanProcessor(exporter))
     FastAPIInstrumentor.instrument_app(app, tracer_provider=provider, excluded_urls="healthz,readyz,metrics")
-    SQLAlchemyInstrumentor().instrument(engine=engine.sync_engine, tracer_provider=provider)
+    SQLAlchemyInstrumentor().instrument(engine=engine.sync_engine, tracer_provider=provider)  # type: ignore[no-untyped-call]
     HTTPXClientInstrumentor.instrument_client(upstream_client, tracer_provider=provider)
     return provider
 
