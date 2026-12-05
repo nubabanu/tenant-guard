@@ -4,6 +4,14 @@
 
 **Project page & proof:** [zuhalsicimkaradavut.com/projects/tenant-guard](https://zuhalsicimkaradavut.com/projects/tenant-guard/) · **Upstream MCP OAuth PR:** [ClickHouse/mcp-clickhouse #275](https://github.com/ClickHouse/mcp-clickhouse/pull/275) · **Author:** [Zuhal Karadavut (Zuhal Sicim · @zuhalsicim)](https://zuhalsicimkaradavut.com)
 
+![tenant-guard: 252 Live Cross-Tenant Attacks and Keycloak OIDC Verification](assets/rls_adversary_chart.png)
+
+```bash
+docker compose up -d postgres redis keycloak
+python -m scripts.isolation_matrix          # 252 live cross-tenant attacks -> 0 leaks with RLS
+python -m scripts.token_rejection keycloak  # 13/13 forged tokens rejected (0.607 ms p50)
+```
+
 Can one tenant of a multi-tenant API read or change another tenant's data? I attacked my own API 252 times,
 through the real endpoints and through deliberately buggy ones that forget the tenant filter. With only the
 app's SQLAlchemy filter, 108 attempts got through, all of them through the buggy endpoints. With PostgreSQL
