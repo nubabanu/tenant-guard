@@ -1,6 +1,25 @@
 # tenant-guard
 
-[![ci](https://github.com/zuhalsicim/tenant-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/zuhalsicim/tenant-guard/actions/workflows/ci.yml)
+<p align="left">
+  <a href="https://github.com/zuhalsicim/tenant-guard/actions/workflows/ci.yml">
+    <img src="https://github.com/zuhalsicim/tenant-guard/actions/workflows/ci.yml/badge.svg" alt="CI" />
+  </a>
+  <a href="https://colab.research.google.com/github/zuhalsicim/tenant-guard/blob/main/notebooks/quickstart.ipynb">
+    <img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open in Colab" />
+  </a>
+  <a href="https://github.com/ClickHouse/mcp-clickhouse/pull/275">
+    <img src="https://img.shields.io/badge/Upstream_PR-ClickHouse_MCP_OAuth-orange" alt="Upstream MCP OAuth PR" />
+  </a>
+  <a href="https://zuhalsicimkaradavut.com/projects/tenant-guard/">
+    <img src="https://img.shields.io/badge/Project-Proof_Page-blue" alt="Project Page" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://zuhalsicimkaradavut.com/projects/tenant-guard/">
+    <img src="https://zuhalsicimkaradavut.com/thumbs/tenant-guard.webp" alt="Multi-tenant FastAPI isolation with PostgreSQL row-level security and OIDC" />
+  </a>
+</p>
 
 **Project page & proof:** [zuhalsicimkaradavut.com/projects/tenant-guard](https://zuhalsicimkaradavut.com/projects/tenant-guard/) · **Upstream MCP OAuth PR:** [ClickHouse/mcp-clickhouse #275](https://github.com/ClickHouse/mcp-clickhouse/pull/275) · **Author:** [Zuhal Karadavut (Zuhal Sicim · @zuhalsicim)](https://zuhalsicimkaradavut.com)
 
