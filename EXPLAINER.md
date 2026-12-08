@@ -168,9 +168,12 @@ the signing secret. With RS256 only Keycloak has the private key. Allowing both 
 can sign an HS256 token using the *public* key as the secret. The validator only accepts asymmetric
 algorithms.
 
-**How do you revoke a token?** JWTs are checked locally, so a revoked token stays valid until it expires.
-The answers: short lifetimes (5 minutes here), and for high-risk actions token introspection against
-Keycloak. Introspection is not implemented here; it is listed under limits.
+**How do you revoke a token?** A signature check cannot see a revocation. When
+`GATEWAY_OIDC_INTROSPECTION_URL` is set, the validator posts the access token to that endpoint
+(RFC 7662) and rejects a token the endpoint marks inactive. Against an authenticated provider such
+as Keycloak, also set `GATEWAY_OIDC_INTROSPECTION_CLIENT_ID` and
+`GATEWAY_OIDC_INTROSPECTION_CLIENT_SECRET` (HTTP Basic auth); unit tests omit credentials when
+pointing at the unauthenticated in-process double. Access tokens should stay short-lived.
 
 **What is the leeway for?** Clocks on different machines differ by a few seconds. 30 s of tolerance on
 `exp`, `nbf` and `iat` avoids refusing valid tokens because of clock skew.
@@ -202,15 +205,15 @@ which plain `SET` would break).
 `batch-acme` client gets the `service` role and a `tenant_id` claim fixed on the client, so its tokens look
 like any user token of that tenant.
 
-**What would you add next?** Alembic migrations, token introspection for sensitive calls, per-tenant
-quotas (monthly token budgets) on top of the rate limit, and Keycloak Organizations as the tenant source
-(the validator already reads a one-organisation `organization` claim).
+**What would you add next?** Alembic migrations, per-tenant quotas (monthly token budgets) on top of the
+rate limit, and Keycloak Organizations as the tenant source (the validator already reads a
+one-organisation `organization` claim).
 
 ## Where to look in the code
 
 | Question | File |
 |---|---|
-| How is a token checked? | `src/tenant_guard/auth/tokens.py` |
+| How is a token checked? | `src/tenant_guard/auth/tokens.py`, `src/tenant_guard/auth/introspection.py` |
 | How does rotation work? | `src/tenant_guard/auth/jwks.py`, `tests/unit/test_jwks.py` |
 | Where is the tenant filter added? | `src/tenant_guard/tenancy/orm.py` (`_add_tenant_criteria`) |
 | What exactly is the RLS policy? | `src/tenant_guard/tenancy/rls.py` |

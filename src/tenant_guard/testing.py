@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Zuhal Karadavut
 
-"""An in-process OIDC issuer for tests: RSA keys, a JWKS endpoint, a token endpoint.
+"""An in-process OIDC issuer for tests: RSA keys, a JWKS endpoint, a token endpoint,
+and an introspection endpoint.
 
 It speaks just enough of Keycloak's dialect (``realm_access``, ``resource_access``,
 ``typ: Bearer``, ``azp``) that the same validator settings work against it and
@@ -62,6 +63,7 @@ class LocalIssuer:
     _clients: dict[str, _Client] = field(default_factory=dict)
     jwks_requests: int = 0
     token_requests: int = 0
+    _revoked_tokens: set[str] = field(default_factory=set)
 
     def __post_init__(self) -> None:
         if not self._keys:
@@ -161,6 +163,10 @@ class LocalIssuer:
     def token(self, **claim_options: Any) -> str:
         return self.sign(self.claims(**claim_options))
 
+    def revoke(self, token: str) -> None:
+        """Mark a token inactive at the introspection endpoint."""
+        self._revoked_tokens.add(token)
+
     # -- client credentials ---------------------------------------------------------------
     def register_client(
         self,
@@ -185,6 +191,10 @@ class LocalIssuer:
     def token_url(self) -> str:
         return self.issuer + "/protocol/openid-connect/token"
 
+    @property
+    def introspection_url(self) -> str:
+        return self.issuer + "/protocol/openid-connect/token/introspect"
+
     def handle(self, request: httpx.Request) -> httpx.Response:
         url = str(request.url)
         if url == self.jwks_url:
@@ -192,11 +202,24 @@ class LocalIssuer:
             return httpx.Response(200, json=self.jwks())
         if url == self.issuer + "/.well-known/openid-configuration":
             return httpx.Response(
-                200, json={"issuer": self.issuer, "jwks_uri": self.jwks_url, "token_endpoint": self.token_url}
+                200,
+                json={
+                    "issuer": self.issuer,
+                    "jwks_uri": self.jwks_url,
+                    "token_endpoint": self.token_url,
+                    "introspection_endpoint": self.introspection_url,
+                },
             )
+        if url == self.introspection_url and request.method == "POST":
+            return self._introspect(request)
         if url == self.token_url and request.method == "POST":
             return self._token_endpoint(request)
         return httpx.Response(404)
+
+    def _introspect(self, request: httpx.Request) -> httpx.Response:
+        form = dict(httpx.QueryParams(request.content.decode()))
+        token = form.get("token", "")
+        return httpx.Response(200, json={"active": bool(token) and token not in self._revoked_tokens})
 
     def _token_endpoint(self, request: httpx.Request) -> httpx.Response:
         self.token_requests += 1

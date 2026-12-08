@@ -46,7 +46,8 @@ To reproduce: start PostgreSQL, Redis and Keycloak as in [Run it](#run-it), then
 Multi-tenancy and OIDC auth for FastAPI services, and an OpenAI-compatible inference gateway built on it.
 
 - **Auth:** Keycloak (or any OIDC) access tokens verified against a cached JWKS that follows key rotation;
-  issuer, audience, expiry, not-before, token type and tenant claim checked; OAuth2 client credentials for
+  issuer, audience, expiry, not-before, token type and tenant claim checked; revocation checked by
+  RFC 7662 introspection when `GATEWAY_OIDC_INTROSPECTION_URL` is set; OAuth2 client credentials for
   service-to-service calls.
 - **RBAC:** Keycloak realm or client roles mapped to permissions; endpoints say `require("usage:read")`,
   never a role name.
@@ -216,12 +217,12 @@ LEVEL SECURITY` / `CREATE POLICY` statements, and `app_role_ddl(...)` an applica
 
 | Path | What |
 |---|---|
-| `src/tenant_guard/auth/` | `JWKSCache`, `TokenValidator`, `ClientCredentials` (httpx auth flow) |
+| `src/tenant_guard/auth/` | `JWKSCache`, `TokenValidator`, `TokenIntrospector`, `ClientCredentials` (httpx auth flow) |
 | `src/tenant_guard/rbac.py` | role -> permission mapping |
 | `src/tenant_guard/tenancy/` | `TenantScoped`, the session events (filter, flush guard, `SET LOCAL`), RLS DDL |
 | `src/tenant_guard/ratelimit.py` | Redis token bucket |
 | `src/tenant_guard/dependencies.py` | FastAPI dependencies and error responses (RFC 6750 challenges) |
-| `src/tenant_guard/testing.py` | in-process OIDC issuer for tests (JWKS, token endpoint, rotation) |
+| `src/tenant_guard/testing.py` | in-process OIDC issuer for tests (JWKS, token endpoint, introspection, rotation) |
 | `src/inference_gateway/` | the example gateway, fake upstream, migrations, metrics, tracing |
 | `keycloak/` | realm imports (users in two tenants, service accounts, short-lived and wrong-audience clients) |
 | `scripts/` | the three experiments and the README report |
@@ -295,7 +296,7 @@ The chart reads secrets it does not create (`inference-gateway-db`, `-db-owner`,
 - The unit tests do not install the Helm chart on a cluster. They check that the migration's RLS statements force the policy for an ordinary `NOBYPASSRLS` role, and that the committed 252-attempt matrix is 0 only when RLS is on (108 successes with the application filter alone, all on the buggy routes). CI schema-checks the chart separately.
 - One tenant per token. Users in several Keycloak organisations would need an explicit tenant selection
   step, checked against the token.
-- Token revocation is not checked (no introspection); access tokens should stay short-lived.
+- Revoked access tokens are rejected by RFC 7662 introspection when `GATEWAY_OIDC_INTROSPECTION_URL` is set. For an authenticated provider such as Keycloak, also set `GATEWAY_OIDC_INTROSPECTION_CLIENT_ID` and `GATEWAY_OIDC_INTROSPECTION_CLIENT_SECRET` (HTTP Basic auth); unit tests omit credentials when pointing at the unauthenticated in-process test double. Access tokens should stay short-lived.
 - The fake upstream counts words, not model tokens.
 
 ## License

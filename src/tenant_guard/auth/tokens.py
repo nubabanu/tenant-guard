@@ -13,6 +13,7 @@ from typing import Any
 import httpx
 import jwt
 
+from tenant_guard.auth.introspection import TokenIntrospector
 from tenant_guard.auth.jwks import JWKSCache
 from tenant_guard.auth.principal import Principal
 from tenant_guard.errors import AuthenticationError, RejectReason
@@ -87,11 +88,22 @@ def extract_roles(claims: Mapping[str, Any], policy: TokenPolicy) -> frozenset[s
 
 
 class TokenValidator:
-    """Verifies signature, issuer, audience, expiry and not-before, then builds a :class:`Principal`."""
+    """Verifies signature, issuer, audience, expiry and not-before, then builds a :class:`Principal`.
 
-    def __init__(self, policy: TokenPolicy, jwks: JWKSCache) -> None:
+    When ``introspection`` is set, a locally valid token is still refused if that endpoint
+    reports it inactive. Local checks run first, so a bad signature never reaches it.
+    """
+
+    def __init__(
+        self,
+        policy: TokenPolicy,
+        jwks: JWKSCache,
+        *,
+        introspection: TokenIntrospector | None = None,
+    ) -> None:
         self.policy = policy
         self.jwks = jwks
+        self.introspection = introspection
 
     @classmethod
     async def from_discovery(
@@ -99,6 +111,7 @@ class TokenValidator:
         policy: TokenPolicy,
         *,
         http_client: httpx.AsyncClient | None = None,
+        introspection: TokenIntrospector | None = None,
         **jwks_options: Any,
     ) -> TokenValidator:
         """Find the JWKS URL from ``{issuer}/.well-known/openid-configuration``."""
@@ -110,7 +123,11 @@ class TokenValidator:
             raise ValueError(
                 f"discovery document names issuer {metadata.get('issuer')!r}, not {policy.issuer!r}"
             )
-        return cls(policy, JWKSCache(metadata["jwks_uri"], http_client=client, **jwks_options))
+        return cls(
+            policy,
+            JWKSCache(metadata["jwks_uri"], http_client=client, **jwks_options),
+            introspection=introspection,
+        )
 
     async def validate(self, token: str) -> Principal:
         policy = self.policy
@@ -166,6 +183,9 @@ class TokenValidator:
                 raise AuthenticationError(
                     RejectReason.MISSING_TENANT, f"no valid {policy.tenant_claim!r} claim"
                 )
+
+        if self.introspection is not None:
+            await self.introspection.require_active(token)
 
         scope = claims.get("scope")
         client_id = claims.get("azp") or claims.get("client_id")

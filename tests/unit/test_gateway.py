@@ -54,6 +54,30 @@ async def test_models_for_viewer(stack: LocalStack) -> None:
     assert [m["id"] for m in response.json()["data"]] == ["fake-small", "fake-large"]
 
 
+async def test_local_stack_disables_introspection_by_default(stack: LocalStack) -> None:
+    assert stack.app.state.gateway.settings.oidc_introspection_url is None
+
+
+async def test_revoked_token_is_rejected_and_another_valid_token_passes(tmp_path: Path) -> None:
+    engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'revocation.db'}")
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    stack = build_local_stack(engine, introspection=True)
+    try:
+        token = stack.token("acme", "viewer")
+        client = stack.client(token)
+        assert (await client.get("/v1/models")).status_code == 200
+        stack.issuer.revoke(token)
+        refused = await client.get("/v1/models")
+        assert refused.status_code == 401
+        assert refused.json()["error"]["code"] == "revoked"
+        other = stack.client(stack.token("acme", "viewer", sub="still-valid"))
+        assert (await other.get("/v1/models")).status_code == 200
+    finally:
+        await stack.aclose()
+        await engine.dispose()
+
+
 async def test_viewer_cannot_invoke(stack: LocalStack) -> None:
     response = await stack.client(stack.token("acme", "viewer")).post("/v1/chat/completions", json=CHAT)
     assert response.status_code == 403

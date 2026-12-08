@@ -7,6 +7,7 @@ from tenant_guard.auth import (
     ClientCredentials,
     JWKSCache,
     Principal,
+    TokenIntrospector,
     TokenPolicy,
     TokenValidator,
 )
@@ -52,6 +53,7 @@ __all__ = [
     "TenantGuard",
     "TenantScoped",
     "TokenBucketLimiter",
+    "TokenIntrospector",
     "TokenPolicy",
     "TokenValidator",
     "authenticate",
