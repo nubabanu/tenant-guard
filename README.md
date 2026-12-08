@@ -289,6 +289,7 @@ The chart reads secrets it does not create (`inference-gateway-db`, `-db-owner`,
 ## Limits
 
 - Migrations are `create_all` plus idempotent DDL; a real service would use Alembic.
+- The unit tests do not install the Helm chart on a cluster. They check that the migration's RLS statements force the policy for an ordinary `NOBYPASSRLS` role, and that the committed 252-attempt matrix is 0 only when RLS is on (108 successes with the application filter alone, all on the buggy routes). CI schema-checks the chart separately.
 - One tenant per token. Users in several Keycloak organisations would need an explicit tenant selection
   step, checked against the token.
 - Token revocation is not checked (no introspection); access tokens should stay short-lived.
