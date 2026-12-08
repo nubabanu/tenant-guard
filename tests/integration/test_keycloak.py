@@ -37,7 +37,7 @@ async def kc() -> AsyncIterator[Keycloak]:
 
 
 @pytest.fixture
-async def gateway(pg: Pg, kc: Keycloak) -> AsyncIterator[httpx.AsyncClient]:
+async def gateway(pg: Pg, kc: Keycloak) -> AsyncIterator[httpx.AsyncClient]:  # noqa: ARG001
     assert OWNER_URL
     issuer = kc.realm_url()
     upstream_validator = TokenValidator(
@@ -111,7 +111,7 @@ async def test_service_token_without_upstream_role_is_refused_by_the_upstream(kc
     await validator.jwks.aclose()
 
 
-async def test_token_rejection_experiment(kc: Keycloak) -> None:
+async def test_token_rejection_experiment(kc: Keycloak) -> None:  # noqa: ARG001
     """Last on purpose: it rotates the realm's signing key."""
     assert KEYCLOAK_URL
     result = await run_keycloak(KEYCLOAK_URL, "admin", "admin")

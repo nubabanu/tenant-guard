@@ -24,7 +24,9 @@ from fastapi import APIRouter, Depends, FastAPI, Query, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from redis.asyncio import Redis
+from redis.exceptions import RedisError
 from sqlalchemy import func, select, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
 from inference_gateway.fake_upstream import count_tokens
@@ -123,13 +125,13 @@ async def readyz(gw: GatewayDep) -> Response:
         async with system_session(gw.sessionmaker) as session:
             await session.execute(text("SELECT 1"))
         checks["database"] = "ok"
-    except Exception as exc:
+    except SQLAlchemyError as exc:
         checks["database"] = type(exc).__name__
     if gw.redis is not None:
         try:
             await gw.redis.ping()
             checks["redis"] = "ok"
-        except Exception as exc:
+        except RedisError as exc:
             checks["redis"] = type(exc).__name__
     ok = all(v == "ok" for v in checks.values())
     return JSONResponse({"status": "ok" if ok else "unavailable", "checks": checks}, 200 if ok else 503)
@@ -430,7 +432,7 @@ def create_app(
     state = Gateway(settings, engine, sessionmaker, upstream, metrics, redis, upstream_auth, jwks)
 
     @asynccontextmanager
-    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         yield
         if introspection is not None:
             await introspection.aclose()

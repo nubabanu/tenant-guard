@@ -33,6 +33,10 @@ jobs:
           cache-dependency-path: pyproject.toml
       - run: pip install -e ".[dev]" # the mypy hook runs from this environment
       - run: pre-commit run --all-files --show-diff-on-failure
+      - name: Duplicated logic (pylint)
+        run: |
+          pip install pylint==3.3.7
+          pylint --disable=all --enable=duplicate-code --fail-on=R0801 --min-similarity-lines=8 --ignore=tests src
       - name: No secret in any commit
         run: pre-commit run --hook-stage manual gitleaks-history --all-files
       - name: README figures match results/

@@ -72,7 +72,7 @@ target-version = "py312"
 src = ["src", "tests", "scripts"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "SIM", "C90", "PL", "RUF", "ASYNC", "S", "PT", "TC"]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C90", "PL", "RUF", "ASYNC", "S", "PT", "TC", "ARG", "BLE"]
 ignore = [
     "PLC0415",
     "PLR0911",
@@ -117,7 +117,51 @@ fail_under = 80
 
 [tool.vulture]
 paths = ["src", "scripts"]
-min_confidence = 80
+min_confidence = 60
+ignore_names = [
+    "model_config",  # Pydantic reads this to configure the model
+    "healthz",  # FastAPI route
+    "readyz",  # FastAPI route
+    "list_models",  # FastAPI route
+    "chat_completions",  # FastAPI route
+    "list_usage",  # FastAPI route
+    "usage_summary",  # FastAPI route
+    "get_usage",  # FastAPI route
+    "annotate_usage",  # FastAPI route
+    "delete_usage",  # FastAPI route
+    "health",  # FastAPI route on the fake upstream
+    "chat",  # FastAPI route on the fake upstream
+    "raw_select",  # FastAPI route the isolation matrix calls
+    "orm_unfiltered",  # FastAPI route the isolation matrix calls
+    "raw_update",  # FastAPI route the isolation matrix calls
+    "raw_delete",  # FastAPI route the isolation matrix calls
+    "raw_insert",  # FastAPI route the isolation matrix calls
+    "certs",  # FastAPI route serving JWKS to the overhead script
+    "open_endpoint",  # FastAPI route the overhead script times
+    "guarded_endpoint",  # FastAPI route the overhead script times
+    "sync_auth_flow",  # httpx.Auth entry point
+    "async_auth_flow",  # httpx.Auth entry point
+    "_add_tenant_criteria",  # SQLAlchemy do_orm_execute listener
+    "_set_transaction_tenant",  # SQLAlchemy after_begin listener
+    "_guard_writes",  # SQLAlchemy before_flush listener
+    "should_exit",  # uvicorn.Server polls this to leave its serve loop
+    "shield",  # anyio.CancelScope reads this to keep the metered cleanup running
+    "ManualClock",  # test clock the token tests construct
+    "advance",  # ManualClock method the token tests call
+    "revoke",  # LocalIssuer method the gateway tests call
+    "from_discovery",  # TokenValidator factory the JWKS tests call
+    "key_ids",  # JWKS property the JWKS tests assert
+    "is_service_account",  # Principal property the client-credentials tests assert
+    "fetch_count",  # cache-miss counter the token tests assert
+    "jwks_requests",  # LocalIssuer counter the JWKS tests assert
+    "token_requests",  # LocalIssuer counter the client-credentials tests assert
+    "errors",  # rate-limiter failure counter the rate-limit tests assert
+    "last_headers",  # fake upstream headers the gateway tests assert
+    "scopes",  # Principal field the token tests assert
+    "temperature",  # OpenAI chat field the gateway accepts and forwards
+    "user",  # OpenAI chat field the gateway accepts and forwards
+    "owned_by",  # OpenAI model-card field returned by GET /v1/models
+]
 
 [tool.importlinter]
 root_packages = ["tenant_guard", "inference_gateway"]

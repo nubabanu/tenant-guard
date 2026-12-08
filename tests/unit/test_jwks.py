@@ -102,7 +102,7 @@ async def test_idp_down_on_cold_start(issuer: LocalIssuer, policy: TokenPolicy, 
 async def test_non_signing_and_symmetric_keys_are_ignored(
     issuer: LocalIssuer, policy: TokenPolicy, clock: ManualClock
 ) -> None:
-    def handle(request: httpx.Request) -> httpx.Response:
+    def handle(_request: httpx.Request) -> httpx.Response:
         doc = issuer.jwks()
         enc = dict(doc["keys"][0], kid="enc-key", use="enc")
         doc["keys"] += [enc, {"kty": "oct", "kid": "hmac", "k": "c2VjcmV0"}, {"kty": "RSA", "kid": "broken"}]
@@ -122,7 +122,7 @@ async def test_discovery(issuer: LocalIssuer, policy: TokenPolicy, idp_client: h
 
 
 async def test_discovery_rejects_issuer_mismatch(issuer: LocalIssuer, policy: TokenPolicy) -> None:
-    def handle(request: httpx.Request) -> httpx.Response:
+    def handle(_request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json={"issuer": "https://evil.test/realms/x", "jwks_uri": issuer.jwks_url})
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:

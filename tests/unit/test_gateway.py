@@ -273,7 +273,7 @@ async def test_client_hanging_up_mid_stream_is_still_metered(tmp_path: Path) -> 
             await asyncio.sleep(0.05)
         yield b"data: [DONE]\n\n"
 
-    def upstream(request: httpx.Request) -> httpx.Response:
+    def upstream(_request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, headers={"content-type": "text/event-stream"}, content=slow_events())
 
     stack = build_local_stack(engine, upstream_transport=httpx.MockTransport(upstream))
