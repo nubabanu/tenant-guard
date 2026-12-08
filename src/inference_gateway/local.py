@@ -77,6 +77,7 @@ def build_local_stack(
     jwks_ttl: float = 300.0,
     jwks_min_refresh: float = 10.0,
     upstream_transport: httpx.AsyncBaseTransport | None = None,
+    introspection: bool = False,
 ) -> LocalStack:
     issuer = issuer or LocalIssuer()
     secret = issuer.register_client("gateway-service", roles=[UPSTREAM_ROLE], audience=[UPSTREAM_AUDIENCE])
@@ -101,7 +102,7 @@ def build_local_stack(
         models=list(models),
         jwks_ttl_seconds=jwks_ttl,
         jwks_min_refresh_seconds=jwks_min_refresh,
-        oidc_introspection_url=issuer.introspection_url,
+        oidc_introspection_url=issuer.introspection_url if introspection else None,
     )
     app = create_app(
         settings,

@@ -296,7 +296,7 @@ The chart reads secrets it does not create (`inference-gateway-db`, `-db-owner`,
 - The unit tests do not install the Helm chart on a cluster. They check that the migration's RLS statements force the policy for an ordinary `NOBYPASSRLS` role, and that the committed 252-attempt matrix is 0 only when RLS is on (108 successes with the application filter alone, all on the buggy routes). CI schema-checks the chart separately.
 - One tenant per token. Users in several Keycloak organisations would need an explicit tenant selection
   step, checked against the token.
-- Revoked access tokens are rejected by RFC 7662 introspection. Set `GATEWAY_OIDC_INTROSPECTION_URL` to the provider or a test double (unit tests use an in-process double). Access tokens should stay short-lived.
+- Revoked access tokens are rejected by RFC 7662 introspection when `GATEWAY_OIDC_INTROSPECTION_URL` is set. For an authenticated provider such as Keycloak, also set `GATEWAY_OIDC_INTROSPECTION_CLIENT_ID` and `GATEWAY_OIDC_INTROSPECTION_CLIENT_SECRET` (HTTP Basic auth); unit tests omit credentials when pointing at the unauthenticated in-process test double. Access tokens should stay short-lived.
 - The fake upstream counts words, not model tokens.
 
 ## License

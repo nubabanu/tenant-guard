@@ -170,9 +170,10 @@ algorithms.
 
 **How do you revoke a token?** A signature check cannot see a revocation. When
 `GATEWAY_OIDC_INTROSPECTION_URL` is set, the validator posts the access token to that endpoint
-(RFC 7662) and rejects a token the endpoint marks inactive. Tests point the URL at an in-process
-double: a revoked token is refused and a still-active token is accepted. Access tokens should stay
-short-lived.
+(RFC 7662) and rejects a token the endpoint marks inactive. Against an authenticated provider such
+as Keycloak, also set `GATEWAY_OIDC_INTROSPECTION_CLIENT_ID` and
+`GATEWAY_OIDC_INTROSPECTION_CLIENT_SECRET` (HTTP Basic auth); unit tests omit credentials when
+pointing at the unauthenticated in-process double. Access tokens should stay short-lived.
 
 **What is the leeway for?** Clocks on different machines differ by a few seconds. 30 s of tolerance on
 `exp`, `nbf` and `iat` avoids refusing valid tokens because of clock skew.

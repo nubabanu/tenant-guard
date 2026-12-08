@@ -230,6 +230,75 @@ async def test_introspection_outage_fails_closed(
     assert info.value.reason is RejectReason.INTROSPECTION_UNAVAILABLE
 
 
+async def test_introspection_does_not_follow_redirects(
+    issuer: LocalIssuer, policy: TokenPolicy, clock: ManualClock, idp_client: httpx.AsyncClient
+) -> None:
+    endpoint = "https://double.test/introspect"
+    redirect_target = "https://redirected.test/steal"
+    seen_urls: list[str] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen_urls.append(str(request.url))
+        if str(request.url) == endpoint:
+            return httpx.Response(302, headers={"Location": redirect_target})
+        return httpx.Response(200, json={"active": True})
+
+    jwks = JWKSCache(issuer.jwks_url, http_client=idp_client, clock=clock)
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handle), follow_redirects=True) as http:
+        validator = TokenValidator(
+            policy,
+            jwks,
+            introspection=TokenIntrospector(endpoint, http_client=http),
+        )
+        with pytest.raises(IdentityProviderUnavailable) as info:
+            await validator.validate(issuer.token())
+    assert info.value.reason is RejectReason.INTROSPECTION_UNAVAILABLE
+    assert seen_urls == [endpoint]
+
+
+async def test_introspection_invalid_json_fails_closed(
+    issuer: LocalIssuer, policy: TokenPolicy, clock: ManualClock, idp_client: httpx.AsyncClient
+) -> None:
+    def handle(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=b"not-json", headers={"Content-Type": "application/json"})
+
+    jwks = JWKSCache(issuer.jwks_url, http_client=idp_client, clock=clock)
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as http:
+        validator = TokenValidator(
+            policy,
+            jwks,
+            introspection=TokenIntrospector("https://double.test/introspect", http_client=http),
+        )
+        with pytest.raises(IdentityProviderUnavailable) as info:
+            await validator.validate(issuer.token())
+    assert info.value.reason is RejectReason.INTROSPECTION_UNAVAILABLE
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [{"active": 1}, {"active": "true"}, {}],
+    ids=["int-one", "str-true", "missing-active"],
+)
+async def test_introspection_requires_boolean_true_active(
+    issuer: LocalIssuer,
+    policy: TokenPolicy,
+    clock: ManualClock,
+    idp_client: httpx.AsyncClient,
+    payload: dict[str, object],
+) -> None:
+    def handle(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=payload)
+
+    jwks = JWKSCache(issuer.jwks_url, http_client=idp_client, clock=clock)
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as http:
+        validator = TokenValidator(
+            policy,
+            jwks,
+            introspection=TokenIntrospector("https://double.test/introspect", http_client=http),
+        )
+        assert await reason(validator, issuer.token()) is RejectReason.REVOKED
+
+
 def test_extract_tenant_from_keycloak_organization_claim() -> None:
     assert extract_tenant({"organization": ["acme"]}, "organization") == "acme"
     assert extract_tenant({"organization": {"acme": {"id": "1"}}}, "organization") == "acme"
