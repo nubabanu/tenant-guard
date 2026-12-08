@@ -15,12 +15,6 @@
   </a>
 </p>
 
-<p align="center">
-  <a href="https://zuhalsicimkaradavut.com/projects/tenant-guard/">
-    <img src="https://zuhalsicimkaradavut.com/thumbs/tenant-guard.webp" alt="Multi-tenant FastAPI isolation with PostgreSQL row-level security and OIDC" />
-  </a>
-</p>
-
 **Project page & proof:** [zuhalsicimkaradavut.com/projects/tenant-guard](https://zuhalsicimkaradavut.com/projects/tenant-guard/) · **Upstream MCP OAuth PR:** [ClickHouse/mcp-clickhouse #275](https://github.com/ClickHouse/mcp-clickhouse/pull/275) · **Author:** [Zuhal Karadavut (Zuhal Sicim · @zuhalsicim)](https://zuhalsicimkaradavut.com)
 
 ![tenant-guard: 252 Live Cross-Tenant Attacks and Keycloak OIDC Verification](assets/rls_adversary_chart.png)
@@ -215,6 +209,9 @@ LEVEL SECURITY` / `CREATE POLICY` statements, and `app_role_ddl(...)` an applica
 
 ## Layout
 
+<details>
+<summary>Expand repository layout</summary>
+
 | Path | What |
 |---|---|
 | `src/tenant_guard/auth/` | `JWKSCache`, `TokenValidator`, `TokenIntrospector`, `ClientCredentials` (httpx auth flow) |
@@ -227,6 +224,8 @@ LEVEL SECURITY` / `CREATE POLICY` statements, and `app_role_ddl(...)` an applica
 | `keycloak/` | realm imports (users in two tenants, service accounts, short-lived and wrong-audience clients) |
 | `scripts/` | the three experiments and the README report |
 | `deploy/` | Helm chart, Argo CD Application, kind smoke test |
+
+</details>
 
 ## Run it
 
@@ -270,6 +269,9 @@ The chart reads secrets it does not create (`inference-gateway-db`, `-db-owner`,
 
 ## Decisions worth knowing
 
+<details>
+<summary>Expand security and isolation design notes (9 decisions)</summary>
+
 - **Two isolation layers.** The ORM filter gives clean results and errors; RLS catches the query nobody
   thought of: raw SQL, a query that opted out, a new code path. The experiment above turns each layer off
   in turn.
@@ -290,6 +292,8 @@ The chart reads secrets it does not create (`inference-gateway-db`, `-db-owner`,
   PostgreSQL `usage_records` behind authentication, RBAC, and row-level security.
 - **Rate limiter fails open.** It protects capacity, not data; auth and tenancy are the security boundary.
 
+</details>
+
 ## Limits
 
 - Migrations are `create_all` plus idempotent DDL; a real service would use Alembic.
@@ -298,6 +302,10 @@ The chart reads secrets it does not create (`inference-gateway-db`, `-db-owner`,
   step, checked against the token.
 - Revoked access tokens are rejected by RFC 7662 introspection when `GATEWAY_OIDC_INTROSPECTION_URL` is set. For an authenticated provider such as Keycloak, also set `GATEWAY_OIDC_INTROSPECTION_CLIENT_ID` and `GATEWAY_OIDC_INTROSPECTION_CLIENT_SECRET` (HTTP Basic auth); unit tests omit credentials when pointing at the unauthenticated in-process test double. Access tokens should stay short-lived.
 - The fake upstream counts words, not model tokens.
+
+## Related work
+
+For formal SQL semantics and optimizer verification in Lean 4, see [`sql-rewrite-scorecard`](https://github.com/zuhalsicim/sql-rewrite-scorecard) (Zenodo DOI [10.5281/zenodo.24952532](https://doi.org/10.5281/zenodo.24952532)) and [zuhalsicimkaradavut.com](https://zuhalsicimkaradavut.com).
 
 ## License
 
