@@ -36,14 +36,6 @@ async def migrate(owner_engine: AsyncEngine, app_role: str, app_password: str, *
             await conn.execute(text(statement))
 
 
-async def set_rls(owner_engine: AsyncEngine, enabled: bool) -> None:
-    """Switch the second layer on or off (experiments only)."""
-    async with owner_engine.begin() as conn:
-        for table in TENANT_TABLES:
-            for statement in enable_rls_ddl(table) if enabled else disable_rls_ddl(table):
-                await conn.execute(text(statement))
-
-
 async def _main() -> int:
     owner_url = os.environ.get("GATEWAY_MIGRATE_OWNER_URL")
     role = os.environ.get("GATEWAY_MIGRATE_APP_ROLE", "tg_app")

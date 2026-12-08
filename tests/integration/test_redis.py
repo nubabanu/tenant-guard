@@ -27,7 +27,7 @@ async def redis() -> AsyncIterator[Redis]:
     await client.aclose()
 
 
-async def test_concurrent_replicas_share_one_bucket(redis: Redis) -> None:
+async def test_concurrent_replicas_share_one_bucket(redis: Redis) -> None:  # noqa: ARG001
     prefix = f"test:{uuid.uuid4().hex}:"
     # Four "replicas", each with its own client and limiter, all hammering one tenant.
     replicas = [

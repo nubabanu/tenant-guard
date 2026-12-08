@@ -99,7 +99,7 @@ class ClientCredentials(httpx.Auth):
         expires_in = body.get("expires_in", 60)
         return _CachedToken(access_token, self._clock() + float(expires_in))
 
-    def sync_auth_flow(self, request: httpx.Request) -> Generator[httpx.Request, httpx.Response, None]:
+    def sync_auth_flow(self, _request: httpx.Request) -> Generator[httpx.Request, httpx.Response, None]:
         raise RuntimeError("ClientCredentials only works with httpx.AsyncClient")
 
     async def async_auth_flow(self, request: httpx.Request) -> AsyncGenerator[httpx.Request, httpx.Response]:

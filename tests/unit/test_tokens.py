@@ -215,7 +215,7 @@ async def test_introspection_accepts_active_token_and_rejects_revoked(
 async def test_introspection_outage_fails_closed(
     issuer: LocalIssuer, policy: TokenPolicy, clock: ManualClock, idp_client: httpx.AsyncClient
 ) -> None:
-    def handle(request: httpx.Request) -> httpx.Response:
+    def handle(_request: httpx.Request) -> httpx.Response:
         return httpx.Response(503)
 
     jwks = JWKSCache(issuer.jwks_url, http_client=idp_client, clock=clock)
@@ -259,7 +259,7 @@ async def test_introspection_does_not_follow_redirects(
 async def test_introspection_invalid_json_fails_closed(
     issuer: LocalIssuer, policy: TokenPolicy, clock: ManualClock, idp_client: httpx.AsyncClient
 ) -> None:
-    def handle(request: httpx.Request) -> httpx.Response:
+    def handle(_request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, content=b"not-json", headers={"Content-Type": "application/json"})
 
     jwks = JWKSCache(issuer.jwks_url, http_client=idp_client, clock=clock)
@@ -286,7 +286,7 @@ async def test_introspection_requires_boolean_true_active(
     idp_client: httpx.AsyncClient,
     payload: dict[str, object],
 ) -> None:
-    def handle(request: httpx.Request) -> httpx.Response:
+    def handle(_request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json=payload)
 
     jwks = JWKSCache(issuer.jwks_url, http_client=idp_client, clock=clock)

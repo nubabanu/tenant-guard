@@ -153,7 +153,7 @@ def _error(
     return JSONResponse(body, status_code=status, headers=headers)
 
 
-async def _on_authentication_error(request: Request, exc: Exception) -> Response:
+async def _on_authentication_error(_request: Request, exc: Exception) -> Response:
     assert isinstance(exc, AuthenticationError)
     if isinstance(exc, IdentityProviderUnavailable):
         message = (
@@ -180,7 +180,7 @@ async def _on_authentication_error(request: Request, exc: Exception) -> Response
     )
 
 
-async def _on_permission_denied(request: Request, exc: Exception) -> Response:
+async def _on_permission_denied(_request: Request, exc: Exception) -> Response:
     assert isinstance(exc, PermissionDenied)
     return _error(
         403,
@@ -191,18 +191,18 @@ async def _on_permission_denied(request: Request, exc: Exception) -> Response:
     )
 
 
-async def _on_rate_limited(request: Request, exc: Exception) -> Response:
+async def _on_rate_limited(_request: Request, exc: Exception) -> Response:
     assert isinstance(exc, RateLimited)
     return _error(
         429, "rate_limit_error", "tenant rate limit exceeded", "rate_limited", exc.decision.headers()
     )
 
 
-async def _on_cross_tenant_write(request: Request, exc: Exception) -> Response:
+async def _on_cross_tenant_write(_request: Request, _exc: Exception) -> Response:
     return _error(403, "permission_error", "cross-tenant write refused", "cross_tenant_write")
 
 
-async def _on_tenant_context(request: Request, exc: Exception) -> Response:
+async def _on_tenant_context(_request: Request, _exc: Exception) -> Response:
     return _error(500, "server_error", "tenant context missing", "tenant_context_missing")
 
 

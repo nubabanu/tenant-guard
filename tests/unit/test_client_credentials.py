@@ -55,7 +55,11 @@ async def test_refreshes_before_expiry(
     assert issuer.token_requests == 2
 
 
-async def test_wrong_secret(issuer: LocalIssuer, idp_client: httpx.AsyncClient, secret: str) -> None:
+async def test_wrong_secret(
+    issuer: LocalIssuer,
+    idp_client: httpx.AsyncClient,
+    secret: str,  # noqa: ARG001
+) -> None:
     auth = ClientCredentials(issuer.token_url, "batch-job", "wrong", http_client=idp_client)
     with pytest.raises(TokenEndpointError):
         await auth.get_token()
@@ -80,6 +84,6 @@ async def test_upstream_401_triggers_one_refetch_and_retry(
 
 def test_sync_client_is_refused(issuer: LocalIssuer, secret: str) -> None:
     auth = ClientCredentials(issuer.token_url, "batch-job", secret, http_client=httpx.AsyncClient())
-    transport = httpx.MockTransport(lambda r: httpx.Response(200))
+    transport = httpx.MockTransport(lambda _r: httpx.Response(200))
     with httpx.Client(transport=transport, auth=auth) as client, pytest.raises(RuntimeError):
         client.get("https://upstream.test/")
