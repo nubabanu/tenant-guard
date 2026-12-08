@@ -156,10 +156,15 @@ def _error(
 async def _on_authentication_error(request: Request, exc: Exception) -> Response:
     assert isinstance(exc, AuthenticationError)
     if isinstance(exc, IdentityProviderUnavailable):
+        message = (
+            "identity provider keys unavailable"
+            if exc.reason is RejectReason.JWKS_UNAVAILABLE
+            else "token introspection unavailable"
+        )
         return _error(
             503,
             "service_unavailable",
-            "identity provider keys unavailable",
+            message,
             exc.reason.value,
             {"Retry-After": "5"},
         )

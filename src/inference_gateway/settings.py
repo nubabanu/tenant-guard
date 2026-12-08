@@ -22,6 +22,10 @@ class Settings(BaseSettings):
     jwks_ttl_seconds: float = 300.0
     jwks_min_refresh_seconds: float = 10.0
     token_leeway_seconds: float = 30.0
+    oidc_introspection_url: str | None = None
+    """RFC 7662 endpoint. Unset skips the revocation check. Tests point this at a double."""
+    oidc_introspection_client_id: str | None = None
+    oidc_introspection_client_secret: SecretStr | None = None
 
     # PostgreSQL (the application role, never a superuser: superusers skip RLS)
     database_url: str = "postgresql+asyncpg://tg_app:tg_app@localhost:5432/tenant_guard"

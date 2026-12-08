@@ -101,6 +101,7 @@ def build_local_stack(
         models=list(models),
         jwks_ttl_seconds=jwks_ttl,
         jwks_min_refresh_seconds=jwks_min_refresh,
+        oidc_introspection_url=issuer.introspection_url,
     )
     app = create_app(
         settings,

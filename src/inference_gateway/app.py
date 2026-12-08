@@ -56,6 +56,7 @@ from tenant_guard import (
     TenantDB,
     TenantGuard,
     TokenBucketLimiter,
+    TokenIntrospector,
     TokenPolicy,
     TokenValidator,
     install,
@@ -358,6 +359,20 @@ async def delete_usage(
     return Response(status_code=204)
 
 
+def _introspection(settings: Settings, http_client: httpx.AsyncClient) -> TokenIntrospector | None:
+    """Build an introspector when ``GATEWAY_OIDC_INTROSPECTION_URL`` is set."""
+    endpoint = (settings.oidc_introspection_url or "").strip()
+    if not endpoint:
+        return None
+    secret = settings.oidc_introspection_client_secret
+    return TokenIntrospector(
+        endpoint,
+        client_id=(settings.oidc_introspection_client_id or "").strip() or None,
+        client_secret=secret.get_secret_value() if secret is not None else None,
+        http_client=http_client,
+    )
+
+
 def create_app(
     settings: Settings | None = None,
     *,
@@ -388,6 +403,7 @@ def create_app(
         role_clients=(settings.oidc_role_client,),
         token_type="Bearer",
     )
+    introspection = _introspection(settings, idp_client)
     if redis is None and settings.redis_url:
         redis = Redis.from_url(settings.redis_url)
     limiter = (
@@ -416,6 +432,8 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         yield
+        if introspection is not None:
+            await introspection.aclose()
         await upstream.aclose()
         await idp_client.aclose()
         if redis is not None:
@@ -432,7 +450,7 @@ def create_app(
     install(
         app,
         TenantGuard(
-            validator=TokenValidator(policy, jwks),
+            validator=TokenValidator(policy, jwks, introspection=introspection),
             permissions=RolePermissions(ROLE_PERMISSIONS),
             sessionmaker=sessionmaker,
             limiter=limiter,

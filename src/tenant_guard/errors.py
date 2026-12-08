@@ -26,6 +26,8 @@ class RejectReason(StrEnum):
     MISSING_TENANT = "missing_tenant"
     MISSING_TOKEN = "missing_token"
     JWKS_UNAVAILABLE = "jwks_unavailable"
+    REVOKED = "revoked"
+    INTROSPECTION_UNAVAILABLE = "introspection_unavailable"
 
 
 class TenantGuardError(Exception):
@@ -42,10 +44,10 @@ class AuthenticationError(TenantGuardError):
 
 
 class IdentityProviderUnavailable(AuthenticationError):
-    """The signing keys could not be fetched and no usable cached copy exists (HTTP 503)."""
+    """Signing keys or token introspection could not be completed (HTTP 503)."""
 
-    def __init__(self, detail: str = "") -> None:
-        super().__init__(RejectReason.JWKS_UNAVAILABLE, detail)
+    def __init__(self, detail: str = "", *, reason: RejectReason = RejectReason.JWKS_UNAVAILABLE) -> None:
+        super().__init__(reason, detail)
 
 
 class PermissionDenied(TenantGuardError):
