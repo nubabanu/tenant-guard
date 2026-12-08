@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Multi-tenancy and OIDC auth for FastAPI: JWKS-validated tokens, RBAC, an automatic SQLAlchemy tenant filter backed by PostgreSQL row-level security, and per-tenant rate limits."
 readme = "README.md"
 requires-python = ">=3.12"
-license = "MIT"
+license = "Apache-2.0"
 authors = [{ name = "Zuhal Karadavut" }]
 classifiers = [
     "Framework :: FastAPI",
